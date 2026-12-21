@@ -45,7 +45,10 @@ export interface IssuedCard {
   academyName: string
   phone: string
   plan: PlanId
+  /** Legacy field kept for compatibility with cards issued before days-based validity. */
   months: number
+  /** Card validity in days (new cards). Older cards may not have it. */
+  days?: number
   issuedAt: string
   expiryISO: string
 }

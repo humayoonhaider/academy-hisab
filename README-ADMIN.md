@@ -21,10 +21,14 @@ Ye file website par nazar nahi aati. Is mein access card issue karne ka poora ta
 
 | Plan    | Price (global / Pakistan) | Students | Card muddat        |
 |---------|---------------------------|----------|--------------------|
-| Trial   | Free                      | 150      | 14 din             |
-| Starter | $9 / Rs.1,499 per month   | 150      | Jitne mahine paid  |
-| Growth  | $15 / Rs.2,499 per month  | 400      | Jitne mahine paid  |
-| School  | $24 / Rs.3,999 per month  | 1,000    | Jitne mahine paid  |
+| Trial   | Free                      | 150      | Default 14 din, badal sakte ho |
+| Starter | $9 / Rs.1,499 per month   | 150      | Admin mein jitne **din** daalo (1–3,650) |
+| Growth  | $15 / Rs.2,499 per month  | 400      | Admin mein jitne **din** daalo (1–3,650) |
+| School  | $24 / Rs.3,999 per month  | 1,000    | Admin mein jitne **din** daalo (1–3,650) |
+
+Card banate waqt admin panel mein **"Card validity (days)"** mein din daalo
+(7/14/30/90/180/365 ke quick buttons bhi hain, ya apni marzi ke din 1–3,650).
+Neeche live preview mein expiry date aur pro-rata andazan price dikh jata hai.
 
 Code ke andar plan, expiry date aur academy ka serial number checksum ke saath
 bandha hota hai, is liye andaza laga kar code banana mumkin nahi. Ghalat ya

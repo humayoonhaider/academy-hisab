@@ -3,7 +3,6 @@ import {
   OWNER_WHATSAPP_DISPLAY,
   PLANS,
   addDays,
-  addMonths,
   formatDate,
   generateCardCode,
   toISODate,
@@ -32,6 +31,18 @@ function planPriceText(planId: PlanId): string {
   return `$${plan.usdPrice}/month (Rs.${plan.price.toLocaleString('en-US')}/month in Pakistan)`
 }
 
+const DAY_PRESETS = [7, 14, 30, 90, 180, 365]
+
+/** Validity in days for any issued card, including older months-based ones. */
+function cardDays(card: IssuedCard): number {
+  if (card.days && card.days > 0) return card.days
+  const issued = new Date(card.issuedAt + 'T00:00:00').getTime()
+  const expiry = new Date(card.expiryISO + 'T00:00:00').getTime()
+  const diff = Math.round((expiry - issued) / 86400000)
+  if (diff > 0) return diff
+  return card.plan === 'trial' ? 14 : Math.max(card.months, 1) * 30
+}
+
 function cardMessage(card: IssuedCard): string {
   const plan = PLANS[card.plan]
   return [
@@ -40,6 +51,7 @@ function cardMessage(card: IssuedCard): string {
     '',
     `Plan: ${plan.label} — ${planPriceText(card.plan)}`,
     `Access Card Code: ${card.code}`,
+    `Validity: ${cardDays(card)} days`,
     `Expiry: ${formatDate(new Date(card.expiryISO + 'T00:00:00'))}`,
     '',
     'How to log in: open our website, tap "Log in", enter your academy name and this code.',
@@ -65,7 +77,8 @@ function PrintableCard({ card }: { card: IssuedCard }) {
           {card.academyName} · {plan.label} · {planPriceText(card.plan)}
         </p>
         <p className="text-small">
-          Expiry: <strong className="font-semibold">{formatDate(expiry)}</strong>
+          Validity: <strong className="font-semibold">{cardDays(card)} days</strong>
+          {' · '}Expiry: <strong className="font-semibold">{formatDate(expiry)}</strong>
         </p>
         <p className="mt-1.5 text-small text-slate-500">
           Log in on the website: Log in → academy name + this code · WhatsApp {OWNER_WHATSAPP_DISPLAY}
@@ -83,7 +96,7 @@ export default function Admin() {
   const [academyName, setAcademyName] = useState('')
   const [phone, setPhone] = useState('')
   const [plan, setPlan] = useState<PlanId>('starter')
-  const [months, setMonths] = useState(1)
+  const [days, setDays] = useState(30)
   const [formError, setFormError] = useState('')
   const [issued, setIssued] = useState<IssuedCard[]>(() => loadIssuedCards())
   const [selected, setSelected] = useState<IssuedCard | null>(null)
@@ -110,12 +123,12 @@ export default function Admin() {
       setFormError('Enter the academy name.')
       return
     }
-    if (plan !== 'trial' && (months < 1 || months > 24)) {
-      setFormError('Months must be between 1 and 24.')
+    if (!Number.isInteger(days) || days < 1 || days > 3650) {
+      setFormError('Card validity must be a whole number of days between 1 and 3,650.')
       return
     }
     const today = new Date()
-    const expiry = plan === 'trial' ? addDays(today, 14) : addMonths(today, months)
+    const expiry = addDays(today, days)
 
     // Keep serials unique so two academies' data never mix.
     // On renewal keep the old serial so their data survives.
@@ -134,7 +147,8 @@ export default function Admin() {
       academyName: academyName.trim(),
       phone: phone.trim(),
       plan,
-      months: plan === 'trial' ? 0 : months,
+      months: plan === 'trial' ? 0 : Math.round((days / 30) * 10) / 10,
+      days,
       issuedAt: toISODate(today),
       expiryISO: toISODate(expiry),
     }
@@ -149,7 +163,7 @@ export default function Admin() {
     setAcademyName(card.academyName)
     setPhone(card.phone)
     setPlan(card.plan === 'trial' ? 'starter' : card.plan)
-    setMonths(1)
+    setDays(card.plan === 'trial' ? 30 : cardDays(card))
     setRenewSerial(card.serial)
     setFormError('')
     window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -294,31 +308,70 @@ export default function Admin() {
               </div>
               <div>
                 <label htmlFor="adm-plan" className="label">Plan</label>
-                <select id="adm-plan" value={plan} onChange={(e) => setPlan(e.target.value as PlanId)} className="input">
-                  <option value="trial">Trial — free 14 days (150 students)</option>
+                <select
+                  id="adm-plan"
+                  value={plan}
+                  onChange={(e) => {
+                    const next = e.target.value as PlanId
+                    setPlan(next)
+                    if (next === 'trial') setDays(14)
+                  }}
+                  className="input"
+                >
+                  <option value="trial">Trial — free (150 students)</option>
                   <option value="starter">Starter — $9/month · Rs.1,499 (150 students)</option>
                   <option value="growth">Growth — $15/month · Rs.2,499 (400 students)</option>
                   <option value="school">School — $24/month · Rs.3,999 (1,000 students)</option>
                 </select>
               </div>
               <div>
-                <label htmlFor="adm-months" className="label">Months paid</label>
+                <label htmlFor="adm-days" className="label">Card validity (days) *</label>
                 <input
-                  id="adm-months"
+                  id="adm-days"
                   type="number"
                   min={1}
-                  max={24}
-                  value={plan === 'trial' ? 0 : months}
-                  disabled={plan === 'trial'}
-                  onChange={(e) => setMonths(Number(e.target.value))}
+                  max={3650}
+                  step={1}
+                  inputMode="numeric"
+                  value={Number.isNaN(days) ? '' : days}
+                  onChange={(e) => setDays(e.target.value === '' ? NaN : Number(e.target.value))}
                   className="input"
+                  aria-describedby="adm-days-preview"
                 />
-                <p className="mt-2 text-small text-muted">
-                  {plan === 'trial'
-                    ? 'Trial card runs 14 days from today.'
-                    : `Total: $${selectedPlan.usdPrice * Math.max(months, 0)} · Rs.${(selectedPlan.price * Math.max(months, 0)).toLocaleString('en-US')} · Expiry: ${formatDate(addMonths(new Date(), Math.max(months, 0)))}`}
-                </p>
+                <div className="mt-2.5 flex flex-wrap gap-1.5" role="group" aria-label="Quick validity presets">
+                  {DAY_PRESETS.map((preset) => (
+                    <button
+                      key={preset}
+                      type="button"
+                      onClick={() => setDays(preset)}
+                      aria-pressed={days === preset}
+                      className={days === preset ? 'btn-primary btn-sm' : 'btn-secondary btn-sm'}
+                    >
+                      {preset} days
+                    </button>
+                  ))}
+                </div>
               </div>
+            </div>
+            <div id="adm-days-preview" className="alert alert-ok mt-5" aria-live="polite">
+              {Number.isInteger(days) && days >= 1 && days <= 3650 ? (
+                <>
+                  This card runs for <strong className="font-semibold">{days} {days === 1 ? 'day' : 'days'}</strong>
+                  {' '}— until <strong className="font-semibold">{formatDate(addDays(new Date(), days))}</strong>.
+                  {selectedPlan.price > 0 && (
+                    <>
+                      {' '}Estimated price (pro-rata):{' '}
+                      <strong className="font-semibold">
+                        ${Math.round((selectedPlan.usdPrice * days) / 30)} · Rs.{Math.round((selectedPlan.price * days) / 30).toLocaleString('en-US')}
+                      </strong>{' '}
+                      <span className="text-teal-100/70">(estimate only — confirm the amount with the customer)</span>
+                    </>
+                  )}
+                  {selectedPlan.price === 0 && <> Free trial card — no payment.</>}
+                </>
+              ) : (
+                <>Enter card validity between 1 and 3,650 days.</>
+              )}
             </div>
             {renewSerial && (
               <p className="alert-warn mt-5">
@@ -366,12 +419,13 @@ export default function Admin() {
               </div>
             ) : (
               <div className="table-wrap mt-5">
-                <table className="table min-w-[820px]">
+                <table className="table min-w-[900px]">
                   <thead>
                     <tr>
                       <th scope="col">Academy</th>
                       <th scope="col">Code</th>
                       <th scope="col">Plan</th>
+                      <th scope="col">Validity</th>
                       <th scope="col">Expiry</th>
                       <th scope="col" className="text-right">Actions</th>
                     </tr>
@@ -386,10 +440,8 @@ export default function Admin() {
                             {card.phone && <p className="text-small text-muted">{card.phone}</p>}
                           </td>
                           <td className="font-mono text-small tracking-wide text-teal-bright">{card.code}</td>
-                          <td>
-                            {PLANS[card.plan].label}
-                            {card.months ? <span className="text-muted"> · {card.months} mo</span> : ''}
-                          </td>
+                          <td>{PLANS[card.plan].label}</td>
+                          <td className="whitespace-nowrap">{cardDays(card)} days</td>
                           <td>
                             <span className={expired ? 'badge badge-rose' : 'badge badge-teal'}>
                               {formatDate(new Date(card.expiryISO + 'T00:00:00'))}{expired ? ' · expired' : ''}
