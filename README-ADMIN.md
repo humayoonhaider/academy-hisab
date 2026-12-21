@@ -36,12 +36,52 @@ expire code par customer ko saaf English error milta hai (site ab global/English
 
 ## Admin password
 
-- Default password: **`Hisab@2026`**
-- **Launch se pehle zaroor badlo.** File `src/lib/adminSecret.ts` kholo,
-  wahan password badlo — Admin panel aur revoke API (Worker) dono yahi
-  ek jagah se parhte hain. Phir GitHub push + Cloudflare deploy dobara karo.
-- Password kisi customer ko mat do. Admin link (#/admin) website par kahin
-  link nahi kiya gaya, lekin password hi asal hifazat hai.
+Admin password **code mein nahi hai** aur **Cloudflare secret ki zaroorat
+bhi nahi hai**. Pehli dafa panel khulte hi tum khud password set karte ho.
+Wajah code mein na rakhne ki: website ka code aur GitHub repo public hain,
+is liye code mein likha password har koi parh sakta tha. Purana default
+password public ho chuka hai — **use kabhi dobara istemal mat karna**.
+
+### Pehli dafa password set karna (deploy ke foran baad)
+
+1. Deploy ke **foran baad** live site par `#/admin` kholo.
+2. "Set your admin password" form ayega: naya password (kam az kam
+   8 characters, **12+ behtar hai**) aur confirm likh kar
+   **Set password and open admin** dabao. Panel khul jayega.
+3. **Zaroori:** ye step deploy ke foran baad khud karna hai. Jab tak
+   password set nahi hota, setup form har kisi ke liye khula hai — jo
+   pehle set kar dega, password usi ka ho jayega.
+4. Password server par hashed save hota hai (Cloudflare KV) — asal
+   password kahin nahi likha jata. Apne paas mehfooz jagah note kar lo,
+   "forgot password" email nahi hai. Password kahin chat/code/file mein
+   mat bhejo.
+
+### Password panel se badalna
+
+1. `#/admin` kholo aur maujooda password se unlock karo.
+2. Neeche **Settings — change admin password** mein current password, naya
+   password (kam az kam 8 characters) aur confirm likh kar
+   **Change password** dabao.
+3. Naya password foran chal jata hai, purana usi waqt band. Session khula
+   rehta hai, dobara login ki zaroorat nahi.
+
+### Cloudflare secret (optional, sirf recovery ke liye)
+
+`ADMIN_PASSWORD` secret set karna **lazmi nahi**. Agar set karo
+(Workers & Pages > academy-hisab > Settings > Variables and Secrets >
+Add > Secret, naam `ADMIN_PASSWORD`, 12+ characters) to:
+- Jab tak panel se password set na ho, secret hi password mana jata hai
+  aur setup form nahi ata.
+- Panel wala password set ho jaye to wahi jeet-ta hai; secret sirf
+  recovery rehta hai: password bhool jao to Cloudflare dashboard >
+  Storage & Databases > KV mein `admin:password` key delete kar do,
+  phir secret dobara chal jayega (secret na ho to setup form dobara
+  ayega — phir foran naya password set karna).
+
+Local preview mein password set/change nahi hota (wahan server API nahi
+hoti), sirf live site par hota hai. Password kisi customer ko mat do.
+Admin link (#/admin) website par kahin link nahi kiya gaya, lekin
+password hi asal hifazat hai.
 
 ## Issue kiye gaye cards ki list
 

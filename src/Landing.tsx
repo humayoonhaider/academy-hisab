@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { OWNER_WHATSAPP_DISPLAY, PLANS, waLink, type PlanId } from './lib/card'
-import { AccessCardVisual, Backdrop, Icon, Logo } from './components/ui'
+import { AccessCardVisual, AnimatedWords, Backdrop, Icon, Logo, Reveal } from './components/ui'
 
 const WA_CARD = waLink('Hello, I would like an Acadivo access card. My academy name is: ')
 const WA_TRIAL = waLink('Hello, I would like the free 14-day Acadivo trial access card. My academy name is: ')
@@ -222,11 +222,11 @@ function Showcase() {
 
 function SectionHead({ eyebrow, title, sub }: { eyebrow: string; title: string; sub?: string }) {
   return (
-    <div className="max-w-2xl">
+    <Reveal className="max-w-2xl">
       <p className="eyebrow">{eyebrow}</p>
       <h2 className="mt-3 text-h2-sm text-navy md:text-h2">{title}</h2>
       {sub && <p className="mt-4 text-lead text-body">{sub}</p>}
-    </div>
+    </Reveal>
   )
 }
 
@@ -287,7 +287,7 @@ export default function Landing() {
             <div>
               <p className="eyebrow">Academy management software</p>
               <h1 className="mt-4 text-display-sm text-navy md:text-display">
-                Fees, attendance &amp; dues — one private dashboard.
+                <AnimatedWords text="Fees, attendance & dues — one private dashboard." highlight="dashboard" />
               </h1>
               <p className="mt-6 max-w-[65ch] text-lead text-body">
                 Acadivo replaces registers and spreadsheets for tuition centres, coaching
@@ -305,7 +305,9 @@ export default function Landing() {
               </p>
             </div>
             <div className="scene-3d space-y-6">
-              <AccessCardVisual academyName="Bright Future Academy" planLabel="Growth" expiryLabel="12 / 2027" className="mx-auto max-w-md" />
+              <div className="float-3d">
+                <AccessCardVisual academyName="Bright Future Academy" planLabel="Growth" expiryLabel="12 / 2027" className="mx-auto max-w-md" />
+              </div>
               <DashboardPreview />
             </div>
           </section>
@@ -319,14 +321,14 @@ export default function Landing() {
                 sub="Six tools that cover the daily work of running an academy — nothing bloated, nothing missing."
               />
               <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                {features.map((f) => (
-                  <article key={f.title} className="panel-flat lift flex h-full flex-col p-6">
-                    <span className="grid h-11 w-11 place-items-center rounded-lg border border-teal/25 bg-teal/10 text-teal-bright">
+                {features.map((f, i) => (
+                  <Reveal as="article" key={f.title} delay={i * 90} className="panel-flat lift flex h-full flex-col p-6">
+                    <span className="icon-tile h-12 w-12">
                       <Icon name={f.icon} size={22} />
                     </span>
                     <h3 className="mt-5 text-h3 text-navy">{f.title}</h3>
                     <p className="mt-2 text-body text-body">{f.text}</p>
-                  </article>
+                  </Reveal>
                 ))}
               </div>
             </div>
@@ -341,14 +343,14 @@ export default function Landing() {
                 sub="No accounts to create and no passwords to manage. Your access card is your key."
               />
               <ol className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-                {steps.map((s) => (
-                  <li key={s.n} className="panel-flat lift flex h-full flex-col p-6">
+                {steps.map((s, i) => (
+                  <Reveal as="li" key={s.n} delay={i * 110} className="panel-flat lift flex h-full flex-col p-6">
                     <span className="grid h-9 w-9 place-items-center rounded-full border border-teal/30 bg-teal/10 text-small font-semibold text-teal-bright">
                       {s.n}
                     </span>
                     <h3 className="mt-5 text-h3 text-navy">{s.title}</h3>
                     <p className="mt-2 text-body text-body">{s.text}</p>
-                  </li>
+                  </Reveal>
                 ))}
               </ol>
             </div>
@@ -375,11 +377,13 @@ export default function Landing() {
                 sub="Prices in USD, with PKR shown for Pakistan. Paying from another country or currency? Message us on WhatsApp — we will arrange it and issue your card."
               />
               <div className="mt-12 grid items-stretch gap-6 md:grid-cols-3">
-                {planCards.map((p) => {
+                {planCards.map((p, i) => {
                   const plan = PLANS[p.id]
                   return (
-                    <article
+                    <Reveal
+                      as="article"
                       key={p.id}
+                      delay={i * 120}
                       className={`lift relative flex h-full flex-col rounded-2xl border bg-ink-850 p-8 ${p.pop ? 'border-teal/50 shadow-panel' : 'border-line'}`}
                     >
                       {p.pop && (
@@ -388,7 +392,7 @@ export default function Landing() {
                       <h3 className="text-h3 text-navy">{plan.label}</h3>
                       <p className="mt-1.5 text-small text-muted">{p.blurb}</p>
                       <p className="mt-6 text-5xl font-semibold tracking-tight text-navy">
-                        ${plan.usdPrice}<span className="text-body font-normal text-muted"> /month</span>
+                        <span className="price-pop">${plan.usdPrice}</span><span className="text-body font-normal text-muted"> /month</span>
                       </p>
                       <p className="mt-2 text-small text-body">Rs.{plan.price.toLocaleString('en-US')}/month in Pakistan</p>
                       <ul className="mt-7 flex-1 space-y-3 border-t border-line pt-7">
@@ -406,7 +410,7 @@ export default function Landing() {
                       >
                         Get this card on WhatsApp
                       </a>
-                    </article>
+                    </Reveal>
                   )
                 })}
               </div>
@@ -482,7 +486,7 @@ export default function Landing() {
           {/* FINAL CTA */}
           <section id="contact" className="section border-t border-line">
             <div className="container-x">
-              <div className="panel px-6 py-12 text-center md:px-12 md:py-16">
+              <Reveal className="panel px-6 py-12 text-center md:px-12 md:py-16">
                 <p className="eyebrow">Start today</p>
                 <h2 className="mx-auto mt-3 max-w-2xl text-h2-sm text-navy md:text-h2">Get your free trial card</h2>
                 <p className="mx-auto mt-4 max-w-[65ch] text-lead text-body">
@@ -495,7 +499,7 @@ export default function Landing() {
                   </a>
                   <a href="#/login" className="btn-secondary btn-lg">Access Card Login</a>
                 </div>
-              </div>
+              </Reveal>
             </div>
           </section>
         </main>

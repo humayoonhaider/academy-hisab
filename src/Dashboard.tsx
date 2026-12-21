@@ -22,7 +22,7 @@ import {
   type Session,
   type Student,
 } from './lib/store'
-import { Icon, Logo } from './components/ui'
+import { CountUp, Icon, Logo } from './components/ui'
 import { REVOKED_MESSAGE, checkCardRevoked } from './lib/revoke'
 
 type Tab = 'summary' | 'students' | 'fees' | 'attendance'
@@ -174,10 +174,10 @@ export default function Dashboard({ session }: { session: Session }) {
   ]
 
   const stats = [
-    { label: 'Total students', value: String(data.students.length), sub: `Plan limit: ${plan.studentLimit.toLocaleString('en-US')}`, tone: 'text-navy' },
-    { label: `Fees collected · ${monthLabel(month)}`, value: money(summary.collected), sub: 'In your own currency', tone: 'text-teal-bright' },
-    { label: 'Outstanding this month', value: money(summary.outstanding), sub: 'Still to collect', tone: 'text-rose-600' },
-    { label: 'Absent today', value: String(summary.absentToday), sub: 'From today’s attendance', tone: 'text-navy' },
+    { label: 'Total students', value: data.students.length, sub: `Plan limit: ${plan.studentLimit.toLocaleString('en-US')}`, tone: 'text-navy' },
+    { label: `Fees collected · ${monthLabel(month)}`, value: summary.collected, sub: 'In your own currency', tone: 'text-teal-bright' },
+    { label: 'Outstanding this month', value: summary.outstanding, sub: 'Still to collect', tone: 'text-rose-600' },
+    { label: 'Absent today', value: summary.absentToday, sub: 'From today’s attendance', tone: 'text-navy' },
   ]
 
   return (
@@ -271,7 +271,7 @@ export default function Dashboard({ session }: { session: Session }) {
                 {stats.map((s) => (
                   <div key={s.label} className="panel-flat lift p-5">
                     <p className="text-caption uppercase text-muted">{s.label}</p>
-                    <p className={`mt-2 truncate text-3xl font-semibold tracking-tight ${s.tone}`}>{s.value}</p>
+                    <p className={`mt-2 truncate text-3xl font-semibold tracking-tight ${s.tone}`}><CountUp value={s.value} format={money} /></p>
                     <p className="mt-1.5 text-small text-muted">{s.sub}</p>
                   </div>
                 ))}

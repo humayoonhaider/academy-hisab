@@ -57,7 +57,6 @@ export interface IssuedCard {
 
 const SESSION_KEY = 'ah_session'
 const ISSUED_KEY = 'ah_issued_cards'
-const ADMIN_KEY = 'ah_admin_ok'
 
 function readJSON<T>(key: string, fallback: T): T {
   try {
@@ -108,23 +107,6 @@ export function loadIssuedCards(): IssuedCard[] {
 
 export function saveIssuedCards(cards: IssuedCard[]): void {
   localStorage.setItem(ISSUED_KEY, JSON.stringify(cards))
-}
-
-export function isAdminUnlocked(): boolean {
-  try {
-    return sessionStorage.getItem(ADMIN_KEY) === '1'
-  } catch {
-    return false
-  }
-}
-
-export function setAdminUnlocked(ok: boolean): void {
-  try {
-    if (ok) sessionStorage.setItem(ADMIN_KEY, '1')
-    else sessionStorage.removeItem(ADMIN_KEY)
-  } catch {
-    // sessionStorage unavailable — admin gate will just ask again
-  }
 }
 
 export function newId(): string {

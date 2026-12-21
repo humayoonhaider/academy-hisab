@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   OWNER_WHATSAPP_DISPLAY,
   PLANS,
@@ -10,22 +10,27 @@ import {
   type PlanId,
 } from './lib/card'
 import {
-  isAdminUnlocked,
   loadIssuedCards,
   saveIssuedCards,
-  setAdminUnlocked,
   type IssuedCard,
 } from './lib/store'
-import { AccessCardVisual, Icon, Logo } from './components/ui'
-import { ADMIN_PASSWORD } from './lib/adminSecret'
-import { setCardRevoked } from './lib/revoke'
+import { AccessCardVisual, CountUp, Icon, Logo } from './components/ui'
+import {
+  changeAdminPassword,
+  getAdminConfigured,
+  setCardRevoked,
+  setupAdminPassword,
+  verifyAdminPassword,
+} from './lib/revoke'
 
 // ============================================================
-// ADMIN PASSWORD — Humayoon, apna password yahan badlein.
-// Neeche wali line mein maujooda password ki jagah apna mazboot
-// password likh kar dobara deploy karein. Tafseel: README-ADMIN.md
+// ADMIN PASSWORD — code mein NAHI hai, aur kabhi mat likhna.
+// Pehli dafa panel khulte hi "Set your admin password" form ata hai
+// (koi Cloudflare secret zaroori nahi); password server (KV, hashed)
+// mein rehta hai aur Settings se badla ja sakta hai. Unlock server check karta hai; typed password
+// sirf React state mein rehta hai, storage mein kabhi nahi.
+// Tafseel aur steps: README-ADMIN.md
 // ============================================================
-// Admin password shared file mein hai: src/lib/adminSecret.ts
 
 function planPriceText(planId: PlanId): string {
   const plan = PLANS[planId]
@@ -91,9 +96,28 @@ function PrintableCard({ card }: { card: IssuedCard }) {
 }
 
 export default function Admin() {
-  const [unlocked, setUnlocked] = useState(isAdminUnlocked())
+  const [unlocked, setUnlocked] = useState(false)
+  // Typed password lives only in React state (never local/session storage),
+  // so revoke/unrevoke can send it; cleared on logout.
   const [password, setPassword] = useState('')
   const [gateError, setGateError] = useState('')
+  const [unlockBusy, setUnlockBusy] = useState(false)
+  // null = checking, true = password set (login), false = first-time setup.
+  // Unreachable server (local preview) falls back to the login form.
+  const [configured, setConfigured] = useState<boolean | null>(null)
+  const [setupNew, setSetupNew] = useState('')
+  const [setupConfirm, setSetupConfirm] = useState('')
+  const [setupBusy, setSetupBusy] = useState(false)
+
+  useEffect(() => {
+    let alive = true
+    getAdminConfigured().then((c) => {
+      if (alive) setConfigured(c ?? true)
+    })
+    return () => {
+      alive = false
+    }
+  }, [])
 
   const [academyName, setAcademyName] = useState('')
   const [phone, setPhone] = useState('')
@@ -108,15 +132,113 @@ export default function Admin() {
   const [renewSerial, setRenewSerial] = useState<number | null>(null)
   const [revokeMsg, setRevokeMsg] = useState('')
   const [revokeBusy, setRevokeBusy] = useState<number | null>(null)
+  const [pwCurrent, setPwCurrent] = useState('')
+  const [pwNew, setPwNew] = useState('')
+  const [pwConfirm, setPwConfirm] = useState('')
+  const [pwMsg, setPwMsg] = useState('')
+  const [pwError, setPwError] = useState('')
+  const [pwBusy, setPwBusy] = useState(false)
 
-  function unlock(e: React.FormEvent) {
+  async function unlock(e: React.FormEvent) {
     e.preventDefault()
-    if (password === ADMIN_PASSWORD) {
-      setAdminUnlocked(true)
+    if (unlockBusy) return
+    setUnlockBusy(true)
+    setGateError('')
+    const result = await verifyAdminPassword(password)
+    setUnlockBusy(false)
+    if (result.status === 'ok') {
       setUnlocked(true)
+    } else if (result.status === 'wrong-password') {
+      setGateError('Incorrect password.')
+    } else if (result.status === 'not-configured') {
+      setConfigured(false)
       setGateError('')
     } else {
-      setGateError('Incorrect password.')
+      setGateError(
+        'Server se rabta nahi ho saka — local preview mein admin unlock nahi hota. Live site par try karo.',
+      )
+    }
+  }
+
+  async function setupPassword(e: React.FormEvent) {
+    e.preventDefault()
+    if (setupBusy) return
+    setGateError('')
+    if (setupNew.length < 8) {
+      setGateError('Password must be at least 8 characters (12 or more recommended).')
+      return
+    }
+    if (setupNew !== setupConfirm) {
+      setGateError('Password and confirmation do not match.')
+      return
+    }
+    setSetupBusy(true)
+    const result = await setupAdminPassword(setupNew)
+    setSetupBusy(false)
+    if (result.status === 'ok') {
+      setPassword(setupNew)
+      setSetupNew('')
+      setSetupConfirm('')
+      setConfigured(true)
+      setUnlocked(true)
+    } else if (result.status === 'already-set') {
+      setConfigured(true)
+      setGateError('Admin password is already set. Log in with your password.')
+    } else if (result.status === 'too-short') {
+      setGateError('Password must be at least 8 characters (12 or more recommended).')
+    } else {
+      setGateError(
+        'Server se rabta nahi ho saka — password sirf live site par set hota hai, local preview mein nahi.',
+      )
+    }
+  }
+
+  function logout() {
+    setPassword('')
+    setPwCurrent('')
+    setPwNew('')
+    setPwConfirm('')
+    setUnlocked(false)
+  }
+
+  async function changePassword(e: React.FormEvent) {
+    e.preventDefault()
+    if (pwBusy) return
+    setPwMsg('')
+    setPwError('')
+    if (pwNew.length < 8) {
+      setPwError('New password must be at least 8 characters.')
+      return
+    }
+    if (pwNew !== pwConfirm) {
+      setPwError('New password and confirmation do not match.')
+      return
+    }
+    if (pwNew === pwCurrent) {
+      setPwError('New password must be different from the current password.')
+      return
+    }
+    setPwBusy(true)
+    const result = await changeAdminPassword(pwCurrent, pwNew)
+    setPwBusy(false)
+    if (result.status === 'ok') {
+      // Session stays unlocked; keep the new password in state so
+      // revoke/unrevoke keep working without re-login.
+      setPassword(pwNew)
+      setPwCurrent('')
+      setPwNew('')
+      setPwConfirm('')
+      setPwMsg('Password changed. From now on, log in with the new password — the old one no longer works.')
+    } else if (result.status === 'wrong-current') {
+      setPwError('Current password is incorrect.')
+    } else if (result.status === 'too-short') {
+      setPwError('New password must be at least 8 characters.')
+    } else if (result.status === 'same-password') {
+      setPwError('New password must be different from the current password.')
+    } else if (result.status === 'not-configured') {
+      setPwError('Admin password is not set on the server yet. Pehle panel se password set karo, phir badalna yahan se hoga.')
+    } else {
+      setPwError('Server se rabta nahi ho saka — password sirf live site par badalta hai, local preview mein nahi.')
     }
   }
 
@@ -189,7 +311,7 @@ export default function Admin() {
     if (!window.confirm(`${action} the access card for "${card.academyName}" (${card.code})?${nextRevoked ? ' The customer will no longer be able to log in.' : ' The customer will be able to log in again.'}`)) return
     setRevokeBusy(card.serial)
     setRevokeMsg('')
-    const serverOk = await setCardRevoked(card.serial, ADMIN_PASSWORD, nextRevoked)
+    const serverOk = await setCardRevoked(card.serial, password, nextRevoked)
     const next = issued.map((c) => (c.serial === card.serial ? { ...c, revoked: nextRevoked } : c))
     setIssued(next)
     saveIssuedCards(next)
@@ -223,6 +345,48 @@ export default function Admin() {
           <div className="panel mt-8 p-6 sm:p-8">
             <p className="eyebrow">Restricted</p>
             <h1 className="mt-3 text-2xl font-semibold tracking-tight text-navy">Admin Panel</h1>
+            {configured === null ? (
+              <p className="mt-2 text-body text-body">Checking…</p>
+            ) : configured === false ? (
+              <>
+                <p className="mt-2 text-body text-body">
+                  Set your admin password. Ye pehli dafa hai — jo password yahan set
+                  karoge, wahi admin panel ka password hoga. Deploy ke foran baad set
+                  karna zaroori hai, warna koi aur pehle set kar sakta hai.
+                </p>
+                <form onSubmit={setupPassword} className="mt-6 space-y-5">
+                  <div>
+                    <label htmlFor="setup-password" className="label">New admin password (min. 8 characters, 12+ recommended)</label>
+                    <input
+                      id="setup-password"
+                      type="password"
+                      value={setupNew}
+                      onChange={(e) => setSetupNew(e.target.value)}
+                      placeholder="••••••••••"
+                      autoComplete="new-password"
+                      className="input"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="setup-confirm" className="label">Confirm password</label>
+                    <input
+                      id="setup-confirm"
+                      type="password"
+                      value={setupConfirm}
+                      onChange={(e) => setSetupConfirm(e.target.value)}
+                      placeholder="••••••••••"
+                      autoComplete="new-password"
+                      className="input"
+                    />
+                  </div>
+                  {gateError && <p className="alert-error" role="alert">{gateError}</p>}
+                  <button type="submit" disabled={setupBusy} className="btn-primary btn-lg w-full">
+                    {setupBusy ? 'Setting…' : 'Set password and open admin'}
+                  </button>
+                </form>
+              </>
+            ) : (
+              <>
             <p className="mt-2 text-body text-body">Enter the admin password to issue access cards.</p>
             <form onSubmit={unlock} className="mt-6 space-y-5">
               <div>
@@ -238,8 +402,12 @@ export default function Admin() {
                 />
               </div>
               {gateError && <p className="alert-error" role="alert">{gateError}</p>}
-              <button type="submit" className="btn-primary btn-lg w-full">Unlock admin</button>
+              <button type="submit" disabled={unlockBusy} className="btn-primary btn-lg w-full">
+                {unlockBusy ? 'Checking…' : 'Unlock admin'}
+              </button>
             </form>
+              </>
+            )}
           </div>
           <a href="#home" className="mx-auto mt-8 text-small font-medium text-body transition-colors hover:text-navy">
             ← Back to website
@@ -262,12 +430,19 @@ export default function Admin() {
         </div>
         <nav className="hidden px-3 pb-6 lg:block" aria-label="Admin">
           <a href="#/admin" className="side-link side-link-active"><Icon name="card" size={18} /> Issue card</a>
+          <button
+            type="button"
+            onClick={() => document.getElementById('admin-settings')?.scrollIntoView({ behavior: 'smooth' })}
+            className="side-link w-full"
+          >
+            <Icon name="shield" size={18} /> Settings
+          </button>
           <a href="#home" className="side-link"><Icon name="globe" size={18} /> Website</a>
           <a href="#/login" className="side-link"><Icon name="key" size={18} /> Access Card Login</a>
         </nav>
         <div className="hidden px-6 pb-6 lg:mt-auto lg:block">
           <button
-            onClick={() => { setAdminUnlocked(false); setUnlocked(false) }}
+            onClick={logout}
             className="btn-secondary btn-sm w-full"
           >
             Admin logout
@@ -286,7 +461,7 @@ export default function Admin() {
             </div>
             <div className="flex gap-2 lg:hidden">
               <a href="#home" className="btn-secondary btn-sm">Website</a>
-              <button onClick={() => { setAdminUnlocked(false); setUnlocked(false) }} className="btn-secondary btn-sm">
+              <button onClick={logout} className="btn-secondary btn-sm">
                 Logout
               </button>
             </div>
@@ -296,14 +471,14 @@ export default function Admin() {
         <main className="mx-auto max-w-5xl px-6 py-8">
           <div className="no-print grid gap-4 grid-cols-2 lg:grid-cols-4">
             {[
-              { label: 'Cards issued', value: String(issued.length) },
-              { label: 'Currently active', value: String(activeCount) },
-              { label: 'Expired', value: String(issued.length - activeCount) },
-              { label: 'Revoked', value: String(issued.filter((c) => c.revoked).length) },
+              { label: 'Cards issued', value: issued.length },
+              { label: 'Currently active', value: activeCount },
+              { label: 'Expired', value: issued.length - activeCount },
+              { label: 'Revoked', value: issued.filter((c) => c.revoked).length },
             ].map((s) => (
               <div key={s.label} className="panel-flat lift p-5">
                 <p className="text-caption uppercase text-muted">{s.label}</p>
-                <p className="mt-2 text-3xl font-semibold tracking-tight text-navy">{s.value}</p>
+                <p className="mt-2 text-3xl font-semibold tracking-tight text-navy"><CountUp value={s.value} /></p>
               </div>
             ))}
           </div>
@@ -506,6 +681,57 @@ export default function Admin() {
                 </table>
               </div>
             )}
+          </section>
+
+          <section id="admin-settings" className="panel no-print mt-12 scroll-mt-8 p-6 sm:p-8">
+            <h2 className="text-h3 text-navy">Settings — change admin password</h2>
+            <p className="mt-1.5 max-w-[65ch] text-body text-body">
+              The new password is saved on the server and works immediately. The old
+              password stops working. Keep the new one somewhere safe — there is no
+              “forgot password” email.
+            </p>
+            <form onSubmit={changePassword} className="mt-6 grid gap-5 md:grid-cols-3">
+              <div>
+                <label htmlFor="pw-current" className="label">Current password</label>
+                <input
+                  id="pw-current"
+                  type="password"
+                  value={pwCurrent}
+                  onChange={(e) => setPwCurrent(e.target.value)}
+                  autoComplete="current-password"
+                  className="input"
+                />
+              </div>
+              <div>
+                <label htmlFor="pw-new" className="label">New password (min. 8 characters)</label>
+                <input
+                  id="pw-new"
+                  type="password"
+                  value={pwNew}
+                  onChange={(e) => setPwNew(e.target.value)}
+                  autoComplete="new-password"
+                  className="input"
+                />
+              </div>
+              <div>
+                <label htmlFor="pw-confirm" className="label">Confirm new password</label>
+                <input
+                  id="pw-confirm"
+                  type="password"
+                  value={pwConfirm}
+                  onChange={(e) => setPwConfirm(e.target.value)}
+                  autoComplete="new-password"
+                  className="input"
+                />
+              </div>
+              <div className="md:col-span-3">
+                {pwError && <p className="alert-error mb-4" role="alert">{pwError}</p>}
+                {pwMsg && <p className="alert alert-ok mb-4" role="status">{pwMsg}</p>}
+                <button type="submit" disabled={pwBusy} className="btn-primary">
+                  {pwBusy ? 'Changing…' : 'Change password'}
+                </button>
+              </div>
+            </form>
           </section>
         </main>
       </div>

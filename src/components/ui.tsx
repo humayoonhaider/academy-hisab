@@ -1,7 +1,142 @@
 /**
- * Acadivo shared UI: logo, icons, access-card visual, subtle backdrop.
- * Restrained by design — no particles, no orbitals, no gimmicks.
+ * Acadivo shared UI: logo, icons, access-card visual, subtle backdrop,
+ * and the 3D motion helpers (word flip-in, scroll reveal, count-up).
+ * CSS transforms only; everything respects prefers-reduced-motion.
  */
+
+import { useEffect, useRef, useState } from 'react'
+
+/** True when the user prefers reduced motion (animations become instant). */
+function useReducedMotion(): boolean {
+  const [reduced, setReduced] = useState(false)
+  useEffect(() => {
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)')
+    setReduced(mq.matches)
+    const onChange = () => setReduced(mq.matches)
+    mq.addEventListener('change', onChange)
+    return () => mq.removeEventListener('change', onChange)
+  }, [])
+  return reduced
+}
+
+/**
+ * Headline words flipping in one by one in 3D (rotateX + translateZ).
+ * `highlight` word(s) get the animated gradient shine. Screen readers
+ * get the plain text via aria-label; the spans are decorative.
+ */
+export function AnimatedWords({
+  text,
+  highlight,
+  className = '',
+}: {
+  text: string
+  highlight?: string
+  className?: string
+}) {
+  const words = text.split(' ')
+  return (
+    <span className={`words-3d ${className}`} role="text" aria-label={text}>
+      {words.map((word, i) => (
+        <span
+          key={i}
+          aria-hidden="true"
+          className={`word-3d ${highlight && word.replace(/[^A-Za-z]/g, '') === highlight ? 'shine-text' : ''}`}
+          style={{ '--d': `${i * 90}ms` } as React.CSSProperties}
+        >
+          {word}
+          {i < words.length - 1 ? '\u00A0' : ''}
+        </span>
+      ))}
+    </span>
+  )
+}
+
+/** Fades/rises in with a 3D tilt the first time it scrolls into view. */
+export function Reveal({
+  children,
+  delay = 0,
+  className = '',
+  as: Tag = 'div',
+}: {
+  children: React.ReactNode
+  delay?: number
+  className?: string
+  as?: 'div' | 'section' | 'article' | 'li'
+}) {
+  const ref = useRef<HTMLElement | null>(null)
+  const [shown, setShown] = useState(false)
+  const reduced = useReducedMotion()
+  useEffect(() => {
+    if (reduced) {
+      setShown(true)
+      return
+    }
+    const el = ref.current
+    if (!el || typeof IntersectionObserver === 'undefined') {
+      setShown(true)
+      return
+    }
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setShown(true)
+          io.disconnect()
+        }
+      },
+      { threshold: 0.15, rootMargin: '0px 0px -40px 0px' },
+    )
+    io.observe(el)
+    return () => io.disconnect()
+  }, [reduced])
+  return (
+    <Tag
+      ref={(el: HTMLElement | null) => { ref.current = el }}
+      className={`reveal ${shown ? 'reveal-in' : ''} ${className}`}
+      style={{ '--d': `${delay}ms` } as React.CSSProperties}
+    >
+      {children}
+    </Tag>
+  )
+}
+
+/** Number counting up when it first appears (dashboard / admin stats). */
+export function CountUp({ value, format }: { value: number; format?: (n: number) => string }) {
+  const ref = useRef<HTMLSpanElement | null>(null)
+  const [display, setDisplay] = useState(0)
+  const reduced = useReducedMotion()
+  const started = useRef(false)
+  useEffect(() => {
+    if (reduced) {
+      setDisplay(value)
+      return
+    }
+    const el = ref.current
+    if (!el || typeof IntersectionObserver === 'undefined') {
+      setDisplay(value)
+      return
+    }
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((e) => e.isIntersecting) || started.current) return
+        started.current = true
+        io.disconnect()
+        const start = performance.now()
+        const duration = 900
+        const tick = (now: number) => {
+          const t = Math.min((now - start) / duration, 1)
+          const eased = 1 - Math.pow(1 - t, 3)
+          setDisplay(Math.round(value * eased))
+          if (t < 1) requestAnimationFrame(tick)
+        }
+        requestAnimationFrame(tick)
+      },
+      { threshold: 0.4 },
+    )
+    io.observe(el)
+    return () => io.disconnect()
+  }, [value, reduced])
+  return <span ref={ref}>{format ? format(display) : display.toLocaleString('en-US')}</span>
+}
 
 export function Backdrop() {
   return (
@@ -25,8 +160,8 @@ export function LogoMark({ size = 32 }: { size?: number }) {
 
 export function Logo({ compact = false }: { compact?: boolean }) {
   return (
-    <span className="inline-flex items-center gap-2.5">
-      <LogoMark size={32} />
+    <span className="logo-3d inline-flex items-center gap-2.5">
+      <span className="logo-mark-3d inline-flex"><LogoMark size={32} /></span>
       {!compact && <span className="text-[17px] font-semibold tracking-tight text-navy">Acadivo</span>}
     </span>
   )
