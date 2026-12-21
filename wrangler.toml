@@ -1,7 +1,8 @@
-# Cloudflare Pages config — Academy Hisab
-# Deploy: Cloudflare dashboard > Workers & Pages > Create > Pages >
-# Connect to Git > humayoonhaider/academy-hisab
-# Build command: npm run build   Output directory: dist
+# Cloudflare Workers static assets config — Academy Hisab
+# Build command: npm run build   Deploy command: npx wrangler deploy
 name = "academy-hisab"
 compatibility_date = "2026-12-20"
-pages_build_output_dir = "dist"
+
+[assets]
+directory = "./dist"
+not_found_handling = "single-page-application"
