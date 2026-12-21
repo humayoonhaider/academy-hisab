@@ -1,4 +1,4 @@
-# Cloudflare Workers static assets config — Academy Hisab
+# Cloudflare Workers static assets config — Acadivo (worker name academy-hisab rakha hai taake maujooda deploy/domain na toote)
 # Build command: npm run build   Deploy command: npx wrangler deploy
 name = "academy-hisab"
 compatibility_date = "2026-12-20"

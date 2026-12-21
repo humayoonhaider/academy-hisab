@@ -22,7 +22,7 @@ import {
   type Session,
   type Student,
 } from './lib/store'
-import { Backdrop, Logo } from './components/ui'
+import { Icon, Logo } from './components/ui'
 
 type Tab = 'summary' | 'students' | 'fees' | 'attendance'
 
@@ -48,6 +48,28 @@ function seedData(): AcademyData {
     data.attendance[today][student.id] = mark
   }
   return data
+}
+
+function PageHead({ title, sub, children }: { title: string; sub?: string; children?: React.ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-end justify-between gap-4">
+      <div>
+        <h2 className="text-2xl font-semibold tracking-tight text-white">{title}</h2>
+        {sub && <p className="mt-1 text-body text-body">{sub}</p>}
+      </div>
+      {children}
+    </div>
+  )
+}
+
+function EmptyState({ title, text, action }: { title: string; text: string; action?: React.ReactNode }) {
+  return (
+    <div className="panel-flat p-10 text-center">
+      <p className="text-body font-medium text-white">{title}</p>
+      <p className="mx-auto mt-1.5 max-w-md text-small text-muted">{text}</p>
+      {action && <div className="mt-5">{action}</div>}
+    </div>
+  )
 }
 
 export default function Dashboard({ session }: { session: Session }) {
@@ -106,7 +128,7 @@ export default function Dashboard({ session }: { session: Session }) {
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url
-    a.download = `academy-hisab-backup-${today}.json`
+    a.download = `acadivo-backup-${today}.json`
     a.click()
     URL.revokeObjectURL(url)
   }
@@ -126,130 +148,161 @@ export default function Dashboard({ session }: { session: Session }) {
   }
 
   const renewalLink = waLink(
-    `Hello, I would like to renew the Academy Hisab access card for "${session.academyName}". Plan: ${plan.label}.`,
+    `Hello, I would like to renew the Acadivo access card for "${session.academyName}". Plan: ${plan.label}.`,
   )
 
-  const tabs: Array<{ id: Tab; label: string }> = [
-    { id: 'summary', label: 'Summary' },
-    { id: 'students', label: 'Students' },
-    { id: 'fees', label: 'Fees & Dues' },
-    { id: 'attendance', label: 'Attendance' },
+  const tabs: Array<{ id: Tab; label: string; icon: string }> = [
+    { id: 'summary', label: 'Summary', icon: 'grid' },
+    { id: 'students', label: 'Students', icon: 'students' },
+    { id: 'fees', label: 'Fees & Dues', icon: 'fees' },
+    { id: 'attendance', label: 'Attendance', icon: 'attendance' },
   ]
 
   const stats = [
     { label: 'Total students', value: String(data.students.length), sub: `Plan limit: ${plan.studentLimit.toLocaleString('en-US')}`, tone: 'text-white' },
-    { label: `Fees collected (${monthLabel(month)})`, value: money(summary.collected), sub: 'In your own currency', tone: 'text-mint-300' },
+    { label: `Fees collected · ${monthLabel(month)}`, value: money(summary.collected), sub: 'In your own currency', tone: 'text-teal-bright' },
     { label: 'Outstanding this month', value: money(summary.outstanding), sub: 'Still to collect', tone: 'text-rose-300' },
-    { label: 'Absent today', value: String(summary.absentToday), sub: 'Mark attendance in the Attendance tab', tone: 'text-white' },
+    { label: 'Absent today', value: String(summary.absentToday), sub: 'From today’s attendance', tone: 'text-white' },
   ]
 
   return (
-    <div className="relative min-h-screen">
-      <Backdrop />
-      <div className="relative z-10 mx-auto max-w-6xl px-4 py-6">
-        <header className="no-print">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <Logo />
-            <div className="flex flex-wrap gap-2">
-              <a href={renewalLink} target="_blank" rel="noopener" className="btn-wa !px-4 !py-2 text-sm">Renew on WhatsApp</a>
-              <button onClick={logout} className="btn-ghost !px-4 !py-2 text-sm">Log Out</button>
-            </div>
+    <div className="min-h-screen bg-ink-900 lg:grid lg:grid-cols-[240px_1fr]">
+      {/* Sidebar */}
+      <aside className="no-print border-b border-line bg-ink-850 lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col lg:border-b-0 lg:border-r">
+        <div className="flex items-center justify-between gap-4 px-6 py-5">
+          <Logo />
+          <button onClick={logout} className="btn-secondary btn-sm lg:hidden">Log out</button>
+        </div>
+        <nav className="hidden px-3 lg:block" aria-label="Dashboard">
+          {tabs.map((t) => (
+            <button
+              key={t.id}
+              onClick={() => setTab(t.id)}
+              aria-pressed={tab === t.id}
+              className={`side-link w-full ${tab === t.id ? 'side-link-active' : ''}`}
+            >
+              <Icon name={t.icon} size={18} /> {t.label}
+            </button>
+          ))}
+        </nav>
+        <div className="mt-auto hidden px-6 py-6 lg:block">
+          <div className="rounded-xl border border-line bg-ink-900 p-4">
+            <p className="text-caption uppercase text-muted">{plan.label} plan</p>
+            <p className="mt-1.5 truncate text-small font-medium text-white">{session.academyName}</p>
+            <p className="mt-1 text-small text-muted">
+              Valid until {formatDate(new Date(session.expiryISO + 'T00:00:00'))}
+              {daysLeft >= 0 && (
+                <span className={daysLeft <= 7 ? 'font-semibold text-rose-300' : ''}>
+                  {' '}· {daysLeft === 0 ? 'last day today' : `${daysLeft} day${daysLeft === 1 ? '' : 's'} left`}
+                </span>
+              )}
+            </p>
+            <a href={renewalLink} target="_blank" rel="noopener" className="btn-primary btn-sm mt-4 w-full">
+              Renew on WhatsApp
+            </a>
           </div>
-          <div className="glass mt-5 rounded-[1.8rem] p-6">
+          <button onClick={logout} className="btn-secondary btn-sm mt-3 w-full">Log out</button>
+        </div>
+      </aside>
+
+      <div className="min-w-0">
+        <header className="no-print border-b border-line">
+          <div className="mx-auto max-w-6xl px-6 py-6">
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div className="min-w-0">
-                <span className="eyebrow">{plan.label} plan</span>
-                <h1 className="mt-2.5 truncate text-2xl font-extrabold tracking-tight text-white md:text-3xl">{session.academyName}</h1>
-                <p className="mt-1.5 text-sm text-ice-300">
-                  Card <span className="font-mono font-bold text-aqua-300">{session.code}</span> · Valid until{' '}
-                  <strong className="text-white">{formatDate(new Date(session.expiryISO + 'T00:00:00'))}</strong>
+                <p className="eyebrow">{plan.label} plan</p>
+                <h1 className="mt-2 truncate text-2xl font-semibold tracking-tight text-white md:text-3xl">
+                  {session.academyName}
+                </h1>
+                <p className="mt-1.5 text-body text-body">
+                  Card <span className="font-mono font-medium text-teal-bright">{session.code}</span> · Valid until{' '}
+                  <strong className="font-semibold text-white">{formatDate(new Date(session.expiryISO + 'T00:00:00'))}</strong>
                   {daysLeft >= 0 && (
-                    <span className={daysLeft <= 7 ? 'font-bold text-rose-300' : ''}>
+                    <span className={daysLeft <= 7 ? 'font-semibold text-rose-300' : ''}>
                       {' '}({daysLeft === 0 ? 'last day today' : `${daysLeft} day${daysLeft === 1 ? '' : 's'} left`})
                     </span>
                   )}
                 </p>
               </div>
               {daysLeft >= 0 && daysLeft <= 7 && (
-                <a href={renewalLink} target="_blank" rel="noopener" className="btn-gold !px-4 !py-2.5 text-sm">
-                  Renew Before Expiry
+                <a href={renewalLink} target="_blank" rel="noopener" className="btn-primary">
+                  Renew before expiry
                 </a>
               )}
             </div>
+            {/* Mobile / tablet tab bar */}
+            <nav className="seg mt-6 overflow-x-auto lg:hidden" aria-label="Dashboard sections">
+              {tabs.map((t) => (
+                <button
+                  key={t.id}
+                  onClick={() => setTab(t.id)}
+                  aria-pressed={tab === t.id}
+                  className={`seg-btn ${tab === t.id ? 'seg-btn-active' : ''}`}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </nav>
           </div>
         </header>
 
-        <nav className="seg no-print mt-5 overflow-x-auto" aria-label="Dashboard sections">
-          {tabs.map((t) => (
-            <button
-              key={t.id}
-              onClick={() => setTab(t.id)}
-              className={`seg-btn !py-2.5 ${tab === t.id ? 'seg-btn-active' : ''}`}
-              aria-pressed={tab === t.id}
-            >
-              {t.label}
-            </button>
-          ))}
-        </nav>
+        <main className="mx-auto max-w-6xl px-6 py-8">
+          {notice && <p className="alert-ok no-print mb-6" role="status">{notice}</p>}
 
-        {notice && <p className="alert-ok no-print mt-4" role="status">{notice}</p>}
+          {tab === 'summary' && (
+            <section>
+              <PageHead title="Summary" sub={`${monthLabel(month)} at a glance.`} />
+              <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                {stats.map((s) => (
+                  <div key={s.label} className="panel-flat p-5">
+                    <p className="text-caption uppercase text-muted">{s.label}</p>
+                    <p className={`mt-2 truncate text-3xl font-semibold tracking-tight ${s.tone}`}>{s.value}</p>
+                    <p className="mt-1.5 text-small text-muted">{s.sub}</p>
+                  </div>
+                ))}
+              </div>
 
-        {tab === 'summary' && (
-          <section className="mt-6">
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {stats.map((s) => (
-                <div key={s.label} className="glass rounded-3xl p-5 transition duration-300 hover:-translate-y-1 hover:border-aqua-400/40">
-                  <p className="text-[11px] font-bold uppercase tracking-[.16em] text-ice-400">{s.label}</p>
-                  <p className={`mt-2 truncate text-3xl font-extrabold tracking-tight ${s.tone}`}>{s.value}</p>
-                  <p className="mt-1 text-xs text-ice-500">{s.sub}</p>
+              {data.students.length === 0 && (
+                <div className="mt-6">
+                  <EmptyState
+                    title="No students yet."
+                    text="Load demo data to see how everything works, or add your own students in the Students tab."
+                    action={<button onClick={loadDemo} className="btn-primary">Load demo data</button>}
+                  />
                 </div>
-              ))}
-            </div>
+              )}
 
-            {data.students.length === 0 && (
-              <div className="glass mt-6 rounded-3xl p-8 text-center">
-                <p className="text-lg font-extrabold text-white">No students yet.</p>
-                <p className="mx-auto mt-1 max-w-md text-sm text-ice-300">
-                  Load demo data to see how everything works, or add your own students in the Students tab.
+              <div className="panel no-print mt-6 p-6 sm:p-8">
+                <h3 className="text-h3 text-white">Protect your data</h3>
+                <p className="mt-2 max-w-[65ch] text-body text-body">
+                  Your records are currently saved in this browser on this device. Clearing browser
+                  data or changing device can remove them, so download a backup regularly and keep
+                  it safe. On a new device, restore that same backup here.
                 </p>
-                <button onClick={loadDemo} className="btn-primary mt-5">Load Demo Data</button>
+                <div className="mt-5 flex flex-wrap gap-2">
+                  <button onClick={downloadBackup} className="btn-primary btn-sm">Download backup</button>
+                  <button onClick={() => fileRef.current?.click()} className="btn-secondary btn-sm">Restore backup</button>
+                  <input
+                    ref={fileRef}
+                    type="file"
+                    accept="application/json"
+                    className="hidden"
+                    aria-label="Restore backup file"
+                    onChange={(e) => { const f = e.target.files?.[0]; if (f) restoreBackup(f); e.target.value = '' }}
+                  />
+                  <button onClick={loadDemo} className="btn-secondary btn-sm">Demo data</button>
+                  <button onClick={wipe} className="btn-danger btn-sm">Delete all data</button>
+                </div>
               </div>
-            )}
+            </section>
+          )}
 
-            <div className="glass no-print mt-6 rounded-3xl p-6">
-              <h2 className="font-extrabold text-white">Protect your data</h2>
-              <p className="mt-1.5 max-w-3xl text-sm leading-relaxed text-ice-300">
-                Your records are currently saved in this browser on this device. Clearing browser
-                data or changing device can remove them, so download a backup regularly and keep
-                it safe. On a new device, restore that same backup here.
-              </p>
-              <div className="mt-4 flex flex-wrap gap-2">
-                <button onClick={downloadBackup} className="btn-primary !px-4 !py-2.5 text-sm">Download Backup</button>
-                <button onClick={() => fileRef.current?.click()} className="btn-ghost !px-4 !py-2.5 text-sm">Restore Backup</button>
-                <input
-                  ref={fileRef}
-                  type="file"
-                  accept="application/json"
-                  className="hidden"
-                  onChange={(e) => { const f = e.target.files?.[0]; if (f) restoreBackup(f); e.target.value = '' }}
-                />
-                <button onClick={loadDemo} className="btn-ghost !px-4 !py-2.5 text-sm">Demo Data</button>
-                <button
-                  onClick={wipe}
-                  className="rounded-xl border border-rose-400/40 bg-rose-400/10 px-4 py-2.5 text-sm font-bold text-rose-300 transition hover:bg-rose-400/20"
-                >
-                  Delete All Data
-                </button>
-              </div>
-            </div>
-          </section>
-        )}
-
-        {tab === 'students' && (
-          <StudentsTab data={data} update={update} limit={plan.studentLimit} setNotice={setNotice} />
-        )}
-        {tab === 'fees' && <FeesTab data={data} update={update} academyName={session.academyName} />}
-        {tab === 'attendance' && <AttendanceTab data={data} update={update} setNotice={setNotice} />}
+          {tab === 'students' && (
+            <StudentsTab data={data} update={update} limit={plan.studentLimit} setNotice={setNotice} />
+          )}
+          {tab === 'fees' && <FeesTab data={data} update={update} academyName={session.academyName} />}
+          {tab === 'attendance' && <AttendanceTab data={data} update={update} setNotice={setNotice} />}
+        </main>
       </div>
     </div>
   )
@@ -326,38 +379,42 @@ function StudentsTab({
   }
 
   return (
-    <section className="mt-6">
-      <form onSubmit={submit} className="glass grid gap-4 rounded-3xl p-6 md:grid-cols-2">
-        <h2 className="font-extrabold text-white md:col-span-2">{editingId ? 'Edit Student' : 'Add a Student'}</h2>
-        <label className="block">
-          <span className="label-dark">Student name *</span>
-          <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="e.g. Ayesha Khan" className="input-dark" />
-        </label>
-        <label className="block">
-          <span className="label-dark">Class / batch *</span>
-          <input value={form.className} onChange={(e) => setForm({ ...form, className: e.target.value })} placeholder="e.g. Grade 9 · A" className="input-dark" />
-        </label>
-        <label className="block">
-          <span className="label-dark">Guardian phone (with country code)</span>
-          <input value={form.guardianPhone} onChange={(e) => setForm({ ...form, guardianPhone: e.target.value })} placeholder="+92 3XX XXXXXXX / +1 …" className="input-dark" />
-        </label>
-        <label className="block">
-          <span className="label-dark">Monthly fee (your currency) *</span>
-          <input value={form.monthlyFee} onChange={(e) => setForm({ ...form, monthlyFee: e.target.value })} placeholder="e.g. 2000" type="number" min={0} className="input-dark" />
-        </label>
-        {error && <p className="alert-error md:col-span-2" role="alert">{error}</p>}
+    <section>
+      <PageHead title="Students" sub={`${data.students.length} of ${limit.toLocaleString('en-US')} on your plan.`} />
+
+      <form onSubmit={submit} className="panel mt-6 p-6 sm:p-8">
+        <h3 className="text-h3 text-white">{editingId ? 'Edit student' : 'Add a student'}</h3>
+        <div className="mt-6 grid gap-5 md:grid-cols-2">
+          <div>
+            <label htmlFor="st-name" className="label">Student name *</label>
+            <input id="st-name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="e.g. Ayesha Khan" className="input" />
+          </div>
+          <div>
+            <label htmlFor="st-class" className="label">Class / batch *</label>
+            <input id="st-class" value={form.className} onChange={(e) => setForm({ ...form, className: e.target.value })} placeholder="e.g. Grade 9 · A" className="input" />
+          </div>
+          <div>
+            <label htmlFor="st-phone" className="label">Guardian phone (with country code)</label>
+            <input id="st-phone" value={form.guardianPhone} onChange={(e) => setForm({ ...form, guardianPhone: e.target.value })} placeholder="+92 3XX XXXXXXX / +1 …" className="input" />
+          </div>
+          <div>
+            <label htmlFor="st-fee" className="label">Monthly fee (your currency) *</label>
+            <input id="st-fee" value={form.monthlyFee} onChange={(e) => setForm({ ...form, monthlyFee: e.target.value })} placeholder="e.g. 2000" type="number" min={0} className="input" />
+          </div>
+        </div>
+        {error && <p className="alert-error mt-5" role="alert">{error}</p>}
         {atLimit && !editingId && (
-          <p className="alert-warn md:col-span-2">
+          <p className="alert-warn mt-5">
             You have reached your plan limit of {limit.toLocaleString('en-US')} students. Message us on WhatsApp to upgrade.
           </p>
         )}
-        <div className="flex flex-wrap gap-2 md:col-span-2">
-          <button type="submit" className="btn-primary !py-2.5">{editingId ? 'Save Changes' : 'Add Student'}</button>
+        <div className="mt-6 flex flex-wrap gap-2">
+          <button type="submit" className="btn-primary">{editingId ? 'Save changes' : 'Add student'}</button>
           {editingId && (
             <button
               type="button"
               onClick={() => { setEditingId(null); setForm({ name: '', className: '', guardianPhone: '', monthlyFee: '' }) }}
-              className="btn-ghost !py-2.5"
+              className="btn-secondary"
             >
               Cancel
             </button>
@@ -365,37 +422,57 @@ function StudentsTab({
         </div>
       </form>
 
-      <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-extrabold text-white">Students ({data.students.length} / {limit.toLocaleString('en-US')})</h2>
-        <input
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search name or class…"
-          className="input-dark w-full max-w-xs"
-        />
+      <div className="mt-8 flex flex-wrap items-center justify-between gap-4">
+        <h3 className="text-h3 text-white">All students</h3>
+        <div className="w-full max-w-xs">
+          <label htmlFor="st-search" className="sr-only">Search students</label>
+          <input
+            id="st-search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search name or class…"
+            className="input"
+          />
+        </div>
       </div>
 
-      <div className="mt-3 space-y-2">
-        {filtered.length === 0 && <p className="glass-soft rounded-2xl p-5 text-ice-300">No students found.</p>}
-        {filtered.map((s) => (
-          <article key={s.id} className="glass flex flex-wrap items-center justify-between gap-3 rounded-2xl p-4 transition hover:border-aqua-400/35">
-            <div className="min-w-0">
-              <p className="font-bold text-white">{s.name} <span className="font-normal text-ice-400">· {s.className}</span></p>
-              <p className="text-sm text-ice-300">
-                Fee {money(s.monthlyFee)}/month{s.guardianPhone ? ` · Guardian: ${s.guardianPhone}` : ''}
-              </p>
-            </div>
-            <div className="flex gap-2">
-              <button onClick={() => edit(s)} className="btn-ghost !px-3.5 !py-1.5 text-sm">Edit</button>
-              <button
-                onClick={() => remove(s)}
-                className="rounded-xl border border-rose-400/40 bg-rose-400/10 px-3.5 py-1.5 text-sm font-bold text-rose-300 transition hover:bg-rose-400/20"
-              >
-                Delete
-              </button>
-            </div>
-          </article>
-        ))}
+      <div className="mt-4">
+        {filtered.length === 0 ? (
+          <EmptyState
+            title="No students found."
+            text={data.students.length === 0 ? 'Add your first student using the form above.' : 'Try a different search.'}
+          />
+        ) : (
+          <div className="table-wrap">
+            <table className="table">
+              <thead>
+                <tr>
+                  <th scope="col">Student</th>
+                  <th scope="col">Class / batch</th>
+                  <th scope="col">Guardian</th>
+                  <th scope="col" className="text-right">Monthly fee</th>
+                  <th scope="col" className="text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filtered.map((s) => (
+                  <tr key={s.id}>
+                    <td className="font-medium text-white">{s.name}</td>
+                    <td>{s.className}</td>
+                    <td>{s.guardianPhone || '—'}</td>
+                    <td className="text-right font-medium text-white">{money(s.monthlyFee)}</td>
+                    <td>
+                      <div className="flex justify-end gap-2">
+                        <button onClick={() => edit(s)} className="btn-secondary btn-sm">Edit</button>
+                        <button onClick={() => remove(s)} className="btn-danger btn-sm">Delete</button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
     </section>
   )
@@ -443,86 +520,106 @@ function FeesTab({
   const totalCollected = data.students.reduce((sum, s) => sum + Math.min(paidOf(s), s.monthlyFee), 0)
 
   return (
-    <section className="mt-6">
-      <div className="no-print flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-extrabold text-white">Fees — {monthLabel(month)}</h2>
-        <label className="flex items-center gap-2 text-sm font-bold text-ice-300">
-          Month
+    <section>
+      <PageHead title={`Fees — ${monthLabel(month)}`} sub="Record payments and chase outstanding dues.">
+        <div className="flex items-center gap-3">
+          <label htmlFor="fee-month" className="text-small font-medium text-body">Month</label>
           <input
+            id="fee-month"
             type="month"
             value={month}
             onChange={(e) => { setMonth(e.target.value || currentMonth()); setDrafts({}) }}
-            className="input-dark !w-auto"
+            className="input w-auto"
           />
-        </label>
-      </div>
-      <div className="no-print mt-4 grid gap-3 sm:grid-cols-2">
-        <div className="glass rounded-2xl p-4">
-          <p className="text-[11px] font-bold uppercase tracking-[.16em] text-ice-400">Collected</p>
-          <p className="mt-1 text-2xl font-extrabold text-mint-300">{money(totalCollected)}</p>
         </div>
-        <div className="glass rounded-2xl p-4">
-          <p className="text-[11px] font-bold uppercase tracking-[.16em] text-ice-400">Outstanding</p>
-          <p className="mt-1 text-2xl font-extrabold text-rose-300">{money(totalOutstanding)}</p>
+      </PageHead>
+
+      <div className="no-print mt-6 grid gap-4 sm:grid-cols-2">
+        <div className="panel-flat p-5">
+          <p className="text-caption uppercase text-muted">Collected</p>
+          <p className="mt-2 text-3xl font-semibold tracking-tight text-teal-bright">{money(totalCollected)}</p>
+        </div>
+        <div className="panel-flat p-5">
+          <p className="text-caption uppercase text-muted">Outstanding</p>
+          <p className="mt-2 text-3xl font-semibold tracking-tight text-rose-300">{money(totalOutstanding)}</p>
         </div>
       </div>
 
-      <div className="no-print mt-4 space-y-2">
-        {data.students.length === 0 && (
-          <p className="glass-soft rounded-2xl p-5 text-ice-300">Add students first, in the Students tab.</p>
-        )}
-        {data.students.map((s) => {
-          const paid = paidOf(s)
-          const due = Math.max(s.monthlyFee - paid, 0)
-          const status = due === 0 ? 'Paid ✓' : paid > 0 ? 'Partial' : 'Due'
-          const statusCls =
-            due === 0
-              ? 'text-mint-300 border-mint-400/40 bg-mint-400/10'
-              : paid > 0
-                ? 'text-gold-300 border-gold-400/40 bg-gold-400/10'
-                : 'text-rose-300 border-rose-400/40 bg-rose-400/10'
-          return (
-            <article key={s.id} className="glass rounded-2xl p-4 transition hover:border-aqua-400/35">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="font-bold text-white">{s.name} <span className="font-normal text-ice-400">· {s.className}</span></p>
-                  <p className="text-sm text-ice-300">Fee {money(s.monthlyFee)} · Paid {money(paid)} · Balance {money(due)}</p>
-                </div>
-                <span className={`chip ${statusCls}`}>{status}</span>
-              </div>
-              <div className="mt-3 flex flex-wrap items-center gap-2">
-                <input
-                  type="number"
-                  min={0}
-                  value={drafts[s.id] ?? String(paid)}
-                  onChange={(e) => setDrafts({ ...drafts, [s.id]: e.target.value })}
-                  className="input-dark !w-32"
-                  aria-label={`Amount paid by ${s.name}`}
-                />
-                <button onClick={() => savePaid(s)} className="btn-primary !px-4 !py-2 text-sm">Save</button>
-                <button onClick={() => markFull(s)} className="btn-ghost !px-4 !py-2 text-sm">Mark Fully Paid</button>
-                <button onClick={() => setVoucher(s)} className="btn-ghost !px-4 !py-2 text-sm">Voucher</button>
-              </div>
-            </article>
-          )
-        })}
-      </div>
-
-      <div className="glass no-print mt-6 rounded-3xl p-6">
-        <h3 className="font-extrabold text-white">
-          Outstanding dues — {monthLabel(month)} ({duesList.length} student{duesList.length === 1 ? '' : 's'}, total {money(totalOutstanding)})
-        </h3>
-        {duesList.length === 0 ? (
-          <p className="mt-2 text-sm text-ice-300">Nothing outstanding this month. Well done!</p>
+      <div className="no-print mt-6">
+        {data.students.length === 0 ? (
+          <EmptyState title="No students yet." text="Add students first, in the Students tab." />
         ) : (
-          <ul className="mt-3 divide-y divide-ice-300/10">
+          <div className="table-wrap">
+            <table className="table min-w-[860px]">
+              <thead>
+                <tr>
+                  <th scope="col">Student</th>
+                  <th scope="col" className="text-right">Fee</th>
+                  <th scope="col" className="text-right">Paid</th>
+                  <th scope="col" className="text-right">Balance</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Record payment</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.students.map((s) => {
+                  const paid = paidOf(s)
+                  const due = Math.max(s.monthlyFee - paid, 0)
+                  const status = due === 0 ? 'Paid' : paid > 0 ? 'Partial' : 'Due'
+                  const badge = due === 0 ? 'badge badge-teal' : paid > 0 ? 'badge badge-gold' : 'badge badge-rose'
+                  return (
+                    <tr key={s.id}>
+                      <td>
+                        <p className="font-medium text-white">{s.name}</p>
+                        <p className="text-small text-muted">{s.className}</p>
+                      </td>
+                      <td className="text-right">{money(s.monthlyFee)}</td>
+                      <td className="text-right">{money(paid)}</td>
+                      <td className="text-right font-medium text-white">{money(due)}</td>
+                      <td><span className={badge}>{status}</span></td>
+                      <td>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <input
+                            type="number"
+                            min={0}
+                            value={drafts[s.id] ?? String(paid)}
+                            onChange={(e) => setDrafts({ ...drafts, [s.id]: e.target.value })}
+                            className="input h-9 w-28"
+                            aria-label={`Amount paid by ${s.name}`}
+                          />
+                          <button onClick={() => savePaid(s)} className="btn-primary btn-sm">Save</button>
+                          <button onClick={() => markFull(s)} className="btn-secondary btn-sm">Mark fully paid</button>
+                          <button onClick={() => setVoucher(s)} className="btn-secondary btn-sm">Voucher</button>
+                        </div>
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      <div className="panel no-print mt-6 p-6 sm:p-8">
+        <h3 className="text-h3 text-white">
+          Outstanding dues — {monthLabel(month)}
+        </h3>
+        <p className="mt-1.5 text-body text-body">
+          {duesList.length} student{duesList.length === 1 ? '' : 's'} · Total {money(totalOutstanding)}
+        </p>
+        {duesList.length === 0 ? (
+          <p className="mt-4 text-body text-body">Nothing outstanding this month. Well done!</p>
+        ) : (
+          <ul className="mt-4 divide-y divide-line/60">
             {duesList.map(({ student: s, due }) => (
-              <li key={s.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
-                <span className="text-ice-100">
-                  {s.name} <span className="text-ice-400">· {s.className}{s.guardianPhone ? ` · ${s.guardianPhone}` : ''}</span>
+              <li key={s.id} className="flex flex-wrap items-center justify-between gap-3 py-3.5">
+                <span className="text-body text-body">
+                  <span className="font-medium text-white">{s.name}</span>
+                  <span className="text-muted"> · {s.className}{s.guardianPhone ? ` · ${s.guardianPhone}` : ''}</span>
                 </span>
-                <span className="flex items-center gap-2">
-                  <strong className="text-rose-300">{money(due)}</strong>
+                <span className="flex items-center gap-3">
+                  <strong className="font-semibold text-rose-300">{money(due)}</strong>
                   {s.guardianPhone && (
                     <a
                       href={waLink(
@@ -531,9 +628,9 @@ function FeesTab({
                       )}
                       target="_blank"
                       rel="noopener"
-                      className="btn-wa !px-3 !py-1 text-xs"
+                      className="btn-secondary btn-sm"
                     >
-                      WhatsApp Reminder
+                      WhatsApp reminder
                     </a>
                   )}
                 </span>
@@ -544,27 +641,27 @@ function FeesTab({
       </div>
 
       {voucher && (
-        <section className="mt-8">
-          <div className="print-area mx-auto max-w-md rounded-3xl border-2 border-teal-700 bg-white p-6 text-slate-800 shadow-glass">
-            <p className="text-center text-xs font-bold uppercase tracking-[.3em] text-teal-700">Fee Voucher</p>
-            <p className="mt-2 text-center text-xl font-extrabold text-slate-900">{academyName}</p>
-            <dl className="mt-4 space-y-2">
-              <div className="flex justify-between"><dt>Student</dt><dd className="font-bold">{voucher.name}</dd></div>
-              <div className="flex justify-between"><dt>Class / Batch</dt><dd className="font-bold">{voucher.className}</dd></div>
-              <div className="flex justify-between"><dt>Month</dt><dd className="font-bold">{monthLabel(month)}</dd></div>
-              <div className="flex justify-between"><dt>Monthly fee</dt><dd className="font-bold">{money(voucher.monthlyFee)}</dd></div>
-              <div className="flex justify-between"><dt>Paid</dt><dd className="font-bold">{money(paidOf(voucher))}</dd></div>
-              <div className="flex justify-between border-t border-slate-200 pt-2">
-                <dt>Balance due</dt>
-                <dd className="font-bold text-rose-600">{money(Math.max(voucher.monthlyFee - paidOf(voucher), 0))}</dd>
+        <section className="mt-10">
+          <div className="print-area mx-auto max-w-md rounded-2xl border border-slate-200 bg-white p-8 text-slate-800">
+            <p className="text-center text-caption uppercase text-teal-deep">Fee Voucher</p>
+            <p className="mt-2 text-center text-xl font-semibold text-slate-900">{academyName}</p>
+            <dl className="mt-6 space-y-2.5 text-body">
+              <div className="flex justify-between"><dt className="text-slate-500">Student</dt><dd className="font-medium">{voucher.name}</dd></div>
+              <div className="flex justify-between"><dt className="text-slate-500">Class / Batch</dt><dd className="font-medium">{voucher.className}</dd></div>
+              <div className="flex justify-between"><dt className="text-slate-500">Month</dt><dd className="font-medium">{monthLabel(month)}</dd></div>
+              <div className="flex justify-between"><dt className="text-slate-500">Monthly fee</dt><dd className="font-medium">{money(voucher.monthlyFee)}</dd></div>
+              <div className="flex justify-between"><dt className="text-slate-500">Paid</dt><dd className="font-medium">{money(paidOf(voucher))}</dd></div>
+              <div className="flex justify-between border-t border-slate-200 pt-2.5">
+                <dt className="text-slate-500">Balance due</dt>
+                <dd className="font-semibold text-rose-600">{money(Math.max(voucher.monthlyFee - paidOf(voucher), 0))}</dd>
               </div>
-              <div className="flex justify-between"><dt>Date</dt><dd className="font-bold">{formatDate(new Date())}</dd></div>
+              <div className="flex justify-between"><dt className="text-slate-500">Date</dt><dd className="font-medium">{formatDate(new Date())}</dd></div>
             </dl>
-            <p className="mt-4 text-center text-xs text-slate-500">Generated with Academy Hisab</p>
+            <p className="mt-6 text-center text-small text-slate-400">Generated with Acadivo</p>
           </div>
-          <div className="no-print mt-4 flex justify-center gap-2">
-            <button onClick={() => window.print()} className="btn-primary !px-4 !py-2.5 text-sm">Print Voucher</button>
-            <button onClick={() => setVoucher(null)} className="btn-ghost !px-4 !py-2.5 text-sm">Close</button>
+          <div className="no-print mt-5 flex justify-center gap-2">
+            <button onClick={() => window.print()} className="btn-primary btn-sm">Print voucher</button>
+            <button onClick={() => setVoucher(null)} className="btn-secondary btn-sm">Close</button>
           </div>
         </section>
       )}
@@ -612,70 +709,92 @@ function AttendanceTab({
   const absentList = visible.filter((s) => marks[s.id] === 'A')
 
   return (
-    <section className="mt-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-extrabold text-white">Attendance</h2>
-        <div className="flex flex-wrap gap-2">
-          <input
-            type="date"
-            value={date}
-            onChange={(e) => { setDate(e.target.value || todayISO()); setDraft(null) }}
-            className="input-dark !w-auto"
-            aria-label="Attendance date"
-          />
-          <select
-            value={classFilter}
-            onChange={(e) => setClassFilter(e.target.value)}
-            className="input-dark !w-auto"
-            aria-label="Filter by class"
-          >
-            <option value="all">All classes</option>
-            {classes.map((c) => <option key={c} value={c}>{c}</option>)}
-          </select>
+    <section>
+      <PageHead title="Attendance" sub="Mark the register, save, done.">
+        <div className="flex flex-wrap gap-3">
+          <div>
+            <label htmlFor="att-date" className="sr-only">Attendance date</label>
+            <input
+              id="att-date"
+              type="date"
+              value={date}
+              onChange={(e) => { setDate(e.target.value || todayISO()); setDraft(null) }}
+              className="input w-auto"
+            />
+          </div>
+          <div>
+            <label htmlFor="att-class" className="sr-only">Filter by class</label>
+            <select
+              id="att-class"
+              value={classFilter}
+              onChange={(e) => setClassFilter(e.target.value)}
+              className="input w-auto"
+            >
+              <option value="all">All classes</option>
+              {classes.map((c) => <option key={c} value={c}>{c}</option>)}
+            </select>
+          </div>
         </div>
+      </PageHead>
+
+      <div className="mt-6 flex flex-wrap items-center gap-3">
+        <button onClick={markAllPresent} className="btn-secondary">Mark all present</button>
+        <button onClick={save} className="btn-primary">Save attendance</button>
+        <p className="text-body text-body">
+          Absent: <strong className="font-semibold text-white">{absentList.length}</strong> / {visible.length}
+        </p>
       </div>
 
-      <div className="mt-4 flex flex-wrap items-center gap-2">
-        <button onClick={markAllPresent} className="btn-ghost !px-4 !py-2.5 text-sm">Mark All Present</button>
-        <button onClick={save} className="btn-primary !px-4 !py-2.5 text-sm">Save Attendance</button>
-        <span className="text-sm text-ice-300">
-          Absent: <strong className="text-white">{absentList.length}</strong> / {visible.length}
-        </span>
-      </div>
-
-      <div className="mt-4 space-y-2">
-        {visible.length === 0 && (
-          <p className="glass-soft rounded-2xl p-5 text-ice-300">No students in this class yet. Add them in the Students tab.</p>
+      <div className="mt-6">
+        {visible.length === 0 ? (
+          <EmptyState title="No students in this class yet." text="Add them in the Students tab." />
+        ) : (
+          <div className="table-wrap">
+            <table className="table min-w-[560px]">
+              <thead>
+                <tr>
+                  <th scope="col">Student</th>
+                  <th scope="col">Class / batch</th>
+                  <th scope="col" className="text-right">Mark</th>
+                </tr>
+              </thead>
+              <tbody>
+                {visible.map((s) => {
+                  const mark = marks[s.id]
+                  return (
+                    <tr key={s.id}>
+                      <td className="font-medium text-white">{s.name}</td>
+                      <td>{s.className}</td>
+                      <td>
+                        <div className="seg ml-auto w-52" role="group" aria-label={`Attendance for ${s.name}`}>
+                          <button
+                            onClick={() => setMark(s.id, 'P')}
+                            aria-pressed={mark === 'P'}
+                            className={`seg-btn ${mark === 'P' ? 'seg-btn-active' : ''}`}
+                          >
+                            Present
+                          </button>
+                          <button
+                            onClick={() => setMark(s.id, 'A')}
+                            aria-pressed={mark === 'A'}
+                            className={`seg-btn ${mark === 'A' ? 'bg-rose-500 font-semibold text-white' : ''}`}
+                          >
+                            Absent
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
         )}
-        {visible.map((s) => {
-          const mark = marks[s.id]
-          return (
-            <article key={s.id} className="glass flex flex-wrap items-center justify-between gap-3 rounded-2xl p-4 transition hover:border-aqua-400/35">
-              <p className="font-bold text-white">{s.name} <span className="font-normal text-ice-400">· {s.className}</span></p>
-              <div className="seg !rounded-xl" role="group" aria-label={`Attendance for ${s.name}`}>
-                <button
-                  onClick={() => setMark(s.id, 'P')}
-                  aria-pressed={mark === 'P'}
-                  className={`seg-btn !px-4 ${mark === 'P' ? 'seg-btn-active' : ''}`}
-                >
-                  Present
-                </button>
-                <button
-                  onClick={() => setMark(s.id, 'A')}
-                  aria-pressed={mark === 'A'}
-                  className={`seg-btn !px-4 ${mark === 'A' ? '!bg-none bg-rose-500 font-bold !text-white shadow-none' : ''}`}
-                >
-                  Absent
-                </button>
-              </div>
-            </article>
-          )
-        })}
       </div>
 
       {absentList.length > 0 && (
-        <p className="mt-4 rounded-2xl border border-rose-400/40 bg-rose-400/10 p-4 text-sm text-rose-200">
-          <strong>Absent students:</strong> {absentList.map((s) => s.name).join(', ')}
+        <p className="alert-error mt-6">
+          <strong className="font-semibold">Absent students:</strong> {absentList.map((s) => s.name).join(', ')}
         </p>
       )}
     </section>

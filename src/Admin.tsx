@@ -17,11 +17,11 @@ import {
   setAdminUnlocked,
   type IssuedCard,
 } from './lib/store'
-import { AccessCardVisual, Backdrop, Logo } from './components/ui'
+import { AccessCardVisual, Icon, Logo } from './components/ui'
 
 // ============================================================
 // ADMIN PASSWORD — Humayoon, apna password yahan badlein.
-// Neeche wali line mein 'Hisab@2026' ki jagah apna mazboot
+// Neeche wali line mein maujooda password ki jagah apna mazboot
 // password likh kar dobara deploy karein. Tafseel: README-ADMIN.md
 // ============================================================
 const ADMIN_PASSWORD = 'Hisab@2026'
@@ -36,15 +36,15 @@ function cardMessage(card: IssuedCard): string {
   const plan = PLANS[card.plan]
   return [
     'Hello!',
-    `Your Academy Hisab access card for "${card.academyName}" is ready.`,
+    `Your Acadivo access card for "${card.academyName}" is ready.`,
     '',
     `Plan: ${plan.label} — ${planPriceText(card.plan)}`,
     `Access Card Code: ${card.code}`,
     `Expiry: ${formatDate(new Date(card.expiryISO + 'T00:00:00'))}`,
     '',
-    'How to log in: open our website, tap "Access Card Login", enter your academy name and this code.',
+    'How to log in: open our website, tap "Log in", enter your academy name and this code.',
     'Please keep your code private. If anything goes wrong, message us on this WhatsApp.',
-    '— Academy Hisab',
+    '— Acadivo',
   ].join('\n')
 }
 
@@ -59,16 +59,16 @@ function PrintableCard({ card }: { card: IssuedCard }) {
         planLabel={plan.label}
         expiryLabel={expiry.toLocaleDateString('en-GB', { month: '2-digit', year: 'numeric' }).replace('/', ' / ')}
       />
-      <div className="mt-4 rounded-2xl bg-white p-4 text-center text-slate-800">
-        <p className="font-mono text-xl font-bold tracking-[.14em]">{card.code}</p>
-        <p className="mt-1 text-sm">
+      <div className="mt-4 rounded-xl bg-white p-5 text-center text-slate-800">
+        <p className="font-mono text-xl font-semibold tracking-[0.12em]">{card.code}</p>
+        <p className="mt-1.5 text-small">
           {card.academyName} · {plan.label} · {planPriceText(card.plan)}
         </p>
-        <p className="text-sm">
-          Expiry: <strong>{formatDate(expiry)}</strong>
+        <p className="text-small">
+          Expiry: <strong className="font-semibold">{formatDate(expiry)}</strong>
         </p>
-        <p className="mt-1 text-xs text-slate-500">
-          Log in on the website: Access Card Login → academy name + this code · WhatsApp {OWNER_WHATSAPP_DISPLAY}
+        <p className="mt-1.5 text-small text-slate-500">
+          Log in on the website: Log in → academy name + this code · WhatsApp {OWNER_WHATSAPP_DISPLAY}
         </p>
       </div>
     </div>
@@ -175,197 +175,253 @@ export default function Admin() {
 
   if (!unlocked) {
     return (
-      <div className="relative min-h-screen">
-        <Backdrop dense />
-        <div className="relative z-10 mx-auto flex min-h-screen max-w-md flex-col justify-center px-4 py-10">
-          <a href="#home" className="mx-auto mb-8" aria-label="Back to Academy Hisab home"><Logo /></a>
-          <div className="glass animate-rise rounded-[1.8rem] p-7">
-            <span className="eyebrow">Restricted</span>
-            <h1 className="mt-3 text-2xl font-extrabold tracking-tight text-white">Admin Panel</h1>
-            <p className="mt-1 text-sm text-ice-300">Enter the admin password to issue access cards.</p>
-            <form onSubmit={unlock} className="mt-6 space-y-4">
-              <label className="block">
-                <span className="label-dark">Admin password</span>
+      <div className="relative min-h-screen overflow-x-clip bg-ink-900">
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-[480px]" aria-hidden="true">
+          <div className="hero-bg absolute inset-0" />
+          <div className="hero-grid absolute inset-0" />
+        </div>
+        <div className="relative mx-auto flex min-h-screen w-full max-w-md flex-col justify-center px-6 py-12">
+          <a href="#home" className="mx-auto" aria-label="Back to Acadivo home"><Logo /></a>
+          <div className="panel mt-8 p-6 sm:p-8">
+            <p className="eyebrow">Restricted</p>
+            <h1 className="mt-3 text-2xl font-semibold tracking-tight text-white">Admin Panel</h1>
+            <p className="mt-2 text-body text-body">Enter the admin password to issue access cards.</p>
+            <form onSubmit={unlock} className="mt-6 space-y-5">
+              <div>
+                <label htmlFor="admin-password" className="label">Admin password</label>
                 <input
+                  id="admin-password"
                   type="password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••••"
                   autoComplete="current-password"
-                  className="input-dark"
+                  className="input"
                 />
-              </label>
+              </div>
               {gateError && <p className="alert-error" role="alert">{gateError}</p>}
-              <button type="submit" className="btn-primary w-full !py-3.5">Unlock Admin</button>
+              <button type="submit" className="btn-primary btn-lg w-full">Unlock admin</button>
             </form>
           </div>
-          <a href="#home" className="mx-auto mt-6 text-sm font-semibold text-aqua-300 transition hover:text-white">← Back to website</a>
+          <a href="#home" className="mx-auto mt-8 text-small font-medium text-body transition-colors hover:text-white">
+            ← Back to website
+          </a>
         </div>
       </div>
     )
   }
 
   const selectedPlan = PLANS[plan]
+  const activeCount = issued.filter((c) => c.expiryISO >= toISODate(new Date())).length
 
   return (
-    <div className="relative min-h-screen">
-      <Backdrop />
-      <div className="relative z-10 mx-auto max-w-5xl px-4 py-8">
-        <div className="no-print flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <span className="eyebrow">Admin · Card issuing</span>
-            <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-white md:text-3xl">Issue an Access Card</h1>
-            <p className="mt-1 text-sm text-ice-300">After payment arrives, create the card here and send it to the customer on WhatsApp.</p>
-          </div>
-          <div className="flex gap-2">
-            <a href="#home" className="btn-ghost !px-4 !py-2 text-sm">Website</a>
-            <button
-              onClick={() => { setAdminUnlocked(false); setUnlocked(false) }}
-              className="btn-ghost !px-4 !py-2 text-sm"
-            >
-              Admin Logout
-            </button>
-          </div>
+    <div className="min-h-screen bg-ink-900 lg:grid lg:grid-cols-[240px_1fr]">
+      {/* Sidebar */}
+      <aside className="no-print border-b border-line bg-ink-850 lg:sticky lg:top-0 lg:h-screen lg:border-b-0 lg:border-r">
+        <div className="flex items-center justify-between gap-4 px-6 py-5 lg:block">
+          <Logo />
+          <p className="mt-0 text-caption uppercase text-muted lg:mt-2">Admin</p>
         </div>
-
-        <form onSubmit={generate} className="glass no-print mt-6 grid gap-5 rounded-[1.8rem] p-6 sm:p-7 md:grid-cols-2">
-          <label className="block">
-            <span className="label-dark">Academy name *</span>
-            <input
-              value={academyName}
-              onChange={(e) => setAcademyName(e.target.value)}
-              placeholder="e.g. Bright Future Academy"
-              className="input-dark"
-            />
-          </label>
-          <label className="block">
-            <span className="label-dark">Customer WhatsApp (with country code)</span>
-            <input
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              placeholder="+92 3XX XXXXXXX / +1 …"
-              className="input-dark"
-            />
-          </label>
-          <label className="block">
-            <span className="label-dark">Plan</span>
-            <select
-              value={plan}
-              onChange={(e) => setPlan(e.target.value as PlanId)}
-              className="input-dark"
-            >
-              <option value="trial">Trial — free 14 days (150 students)</option>
-              <option value="starter">Starter — $9/month · Rs.1,499 (150 students)</option>
-              <option value="growth">Growth — $15/month · Rs.2,499 (400 students)</option>
-              <option value="school">School — $24/month · Rs.3,999 (1,000 students)</option>
-            </select>
-          </label>
-          <label className="block">
-            <span className="label-dark">Months paid</span>
-            <input
-              type="number"
-              min={1}
-              max={24}
-              value={plan === 'trial' ? 0 : months}
-              disabled={plan === 'trial'}
-              onChange={(e) => setMonths(Number(e.target.value))}
-              className="input-dark"
-            />
-            <span className="mt-1.5 block text-xs text-ice-400">
-              {plan === 'trial'
-                ? 'Trial card runs 14 days from today.'
-                : `Total: $${selectedPlan.usdPrice * Math.max(months, 0)} · Rs.${(selectedPlan.price * Math.max(months, 0)).toLocaleString('en-US')} · Expiry: ${formatDate(addMonths(new Date(), Math.max(months, 0)))}`}
-            </span>
-          </label>
-          {renewSerial && (
-            <p className="alert-warn md:col-span-2">
-              Renewal mode: this card stays linked to the academy’s existing data, so their records are preserved.{' '}
-              <button type="button" onClick={() => setRenewSerial(null)} className="font-bold underline">Cancel</button>
-            </p>
-          )}
-          {formError && <p className="alert-error md:col-span-2" role="alert">{formError}</p>}
-          <button type="submit" className="btn-primary !py-3.5 md:col-span-2">
-            {renewSerial ? 'Issue Renewal Card' : 'Issue Access Card'}
+        <nav className="hidden px-3 pb-6 lg:block" aria-label="Admin">
+          <a href="#/admin" className="side-link side-link-active"><Icon name="card" size={18} /> Issue card</a>
+          <a href="#home" className="side-link"><Icon name="globe" size={18} /> Website</a>
+          <a href="#/login" className="side-link"><Icon name="key" size={18} /> Access Card Login</a>
+        </nav>
+        <div className="hidden px-6 pb-6 lg:mt-auto lg:block">
+          <button
+            onClick={() => { setAdminUnlocked(false); setUnlocked(false) }}
+            className="btn-secondary btn-sm w-full"
+          >
+            Admin logout
           </button>
-        </form>
+        </div>
+      </aside>
 
-        {selected && (
-          <section className="mt-10">
-            <h2 className="no-print mb-5 text-center text-lg font-extrabold text-white">Card ready — send it to the customer</h2>
-            <PrintableCard card={selected} />
-            <div className="no-print mx-auto mt-5 flex max-w-md flex-wrap justify-center gap-2">
-              <button onClick={() => copyCode(selected.code)} className="btn-primary !px-4 !py-2.5 text-sm">
-                {copied === selected.code ? 'Copied ✓' : 'Copy Code'}
-              </button>
-              <a
-                href={selected.phone ? waLink(cardMessage(selected), selected.phone) : `https://api.whatsapp.com/send?text=${encodeURIComponent(cardMessage(selected))}`}
-                target="_blank"
-                rel="noopener"
-                className="btn-wa !px-4 !py-2.5 text-sm"
-              >
-                Send on WhatsApp
-              </a>
-              <button onClick={() => window.print()} className="btn-ghost !px-4 !py-2.5 text-sm">
-                Print Card
+      <div className="min-w-0">
+        <header className="no-print border-b border-line">
+          <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4 px-6 py-6">
+            <div>
+              <h1 className="text-2xl font-semibold tracking-tight text-white">Issue an access card</h1>
+              <p className="mt-1 text-body text-body">
+                After payment arrives, create the card here and send it to the customer on WhatsApp.
+              </p>
+            </div>
+            <div className="flex gap-2 lg:hidden">
+              <a href="#home" className="btn-secondary btn-sm">Website</a>
+              <button onClick={() => { setAdminUnlocked(false); setUnlocked(false) }} className="btn-secondary btn-sm">
+                Logout
               </button>
             </div>
-          </section>
-        )}
+          </div>
+        </header>
 
-        <section className="no-print mt-12">
-          <h2 className="text-lg font-extrabold text-white">Issued cards ({issued.length})</h2>
-          <p className="mt-1 text-sm text-ice-400">
-            This list is saved only in this browser. Use “Renew” for renewals — the new card stays linked to the customer’s existing data.
-          </p>
-          {issued.length === 0 ? (
-            <p className="glass-soft mt-4 rounded-2xl p-5 text-ice-300">No cards issued yet.</p>
-          ) : (
-            <div className="mt-4 space-y-3">
-              {issued.map((card) => {
-                const expired = card.expiryISO < toISODate(new Date())
-                return (
-                  <article key={card.code} className="glass rounded-3xl p-5 transition hover:border-aqua-400/35">
-                    <div className="flex flex-wrap items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <p className="font-extrabold text-white">{card.academyName}</p>
-                        <p className="mt-0.5 font-mono text-sm tracking-wider text-aqua-300">{card.code}</p>
-                        <p className="mt-1 text-sm text-ice-300">
-                          {PLANS[card.plan].label}
-                          {card.months ? ` · ${card.months} month${card.months > 1 ? 's' : ''}` : ''} · Issued {formatDate(new Date(card.issuedAt + 'T00:00:00'))} · Expiry{' '}
-                          <strong className={expired ? 'text-rose-300' : 'text-white'}>
-                            {formatDate(new Date(card.expiryISO + 'T00:00:00'))}{expired ? ' (expired)' : ''}
-                          </strong>
-                        </p>
-                        {card.phone && <p className="text-sm text-ice-400">WhatsApp: {card.phone}</p>}
-                      </div>
-                      <div className="flex flex-wrap gap-2">
-                        <button onClick={() => copyCode(card.code)} className="btn-ghost !px-3 !py-1.5 text-xs">
-                          {copied === card.code ? 'Copied ✓' : 'Copy'}
-                        </button>
-                        <a
-                          href={card.phone ? waLink(cardMessage(card), card.phone) : `https://api.whatsapp.com/send?text=${encodeURIComponent(cardMessage(card))}`}
-                          target="_blank"
-                          rel="noopener"
-                          className="btn-wa !px-3 !py-1.5 text-xs"
-                        >
-                          WhatsApp
-                        </a>
-                        <button onClick={() => setSelected(card)} className="btn-ghost !px-3 !py-1.5 text-xs">View Card</button>
-                        <button onClick={() => startRenew(card)} className="btn-gold !px-3 !py-1.5 text-xs">Renew</button>
-                        <button
-                          onClick={() => removeCard(card.code)}
-                          className="rounded-xl border border-rose-400/40 bg-rose-400/10 px-3 py-1.5 text-xs font-bold text-rose-300 transition hover:bg-rose-400/20"
-                        >
-                          Remove
-                        </button>
-                      </div>
-                    </div>
-                  </article>
-                )
-              })}
+        <main className="mx-auto max-w-5xl px-6 py-8">
+          <div className="no-print grid gap-4 sm:grid-cols-3">
+            {[
+              { label: 'Cards issued', value: String(issued.length) },
+              { label: 'Currently active', value: String(activeCount) },
+              { label: 'Expired', value: String(issued.length - activeCount) },
+            ].map((s) => (
+              <div key={s.label} className="panel-flat p-5">
+                <p className="text-caption uppercase text-muted">{s.label}</p>
+                <p className="mt-2 text-3xl font-semibold tracking-tight text-white">{s.value}</p>
+              </div>
+            ))}
+          </div>
+
+          <form onSubmit={generate} className="panel no-print mt-6 p-6 sm:p-8">
+            <h2 className="text-h3 text-white">{renewSerial ? 'Renewal card' : 'New card'}</h2>
+            <div className="mt-6 grid gap-5 md:grid-cols-2">
+              <div>
+                <label htmlFor="adm-academy" className="label">Academy name *</label>
+                <input
+                  id="adm-academy"
+                  value={academyName}
+                  onChange={(e) => setAcademyName(e.target.value)}
+                  placeholder="e.g. Bright Future Academy"
+                  className="input"
+                />
+              </div>
+              <div>
+                <label htmlFor="adm-phone" className="label">Customer WhatsApp (with country code)</label>
+                <input
+                  id="adm-phone"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  placeholder="+92 3XX XXXXXXX / +1 …"
+                  className="input"
+                />
+              </div>
+              <div>
+                <label htmlFor="adm-plan" className="label">Plan</label>
+                <select id="adm-plan" value={plan} onChange={(e) => setPlan(e.target.value as PlanId)} className="input">
+                  <option value="trial">Trial — free 14 days (150 students)</option>
+                  <option value="starter">Starter — $9/month · Rs.1,499 (150 students)</option>
+                  <option value="growth">Growth — $15/month · Rs.2,499 (400 students)</option>
+                  <option value="school">School — $24/month · Rs.3,999 (1,000 students)</option>
+                </select>
+              </div>
+              <div>
+                <label htmlFor="adm-months" className="label">Months paid</label>
+                <input
+                  id="adm-months"
+                  type="number"
+                  min={1}
+                  max={24}
+                  value={plan === 'trial' ? 0 : months}
+                  disabled={plan === 'trial'}
+                  onChange={(e) => setMonths(Number(e.target.value))}
+                  className="input"
+                />
+                <p className="mt-2 text-small text-muted">
+                  {plan === 'trial'
+                    ? 'Trial card runs 14 days from today.'
+                    : `Total: $${selectedPlan.usdPrice * Math.max(months, 0)} · Rs.${(selectedPlan.price * Math.max(months, 0)).toLocaleString('en-US')} · Expiry: ${formatDate(addMonths(new Date(), Math.max(months, 0)))}`}
+                </p>
+              </div>
             </div>
+            {renewSerial && (
+              <p className="alert-warn mt-5">
+                Renewal mode: this card stays linked to the academy’s existing data, so their records are preserved.{' '}
+                <button type="button" onClick={() => setRenewSerial(null)} className="font-semibold underline">Cancel</button>
+              </p>
+            )}
+            {formError && <p className="alert-error mt-5" role="alert">{formError}</p>}
+            <button type="submit" className="btn-primary btn-lg mt-6 w-full sm:w-auto">
+              {renewSerial ? 'Issue renewal card' : 'Issue access card'}
+            </button>
+          </form>
+
+          {selected && (
+            <section className="mt-10">
+              <h2 className="no-print mb-6 text-center text-h3 text-white">Card ready — send it to the customer</h2>
+              <PrintableCard card={selected} />
+              <div className="no-print mx-auto mt-6 flex max-w-md flex-wrap justify-center gap-2">
+                <button onClick={() => copyCode(selected.code)} className="btn-primary btn-sm">
+                  {copied === selected.code ? 'Copied ✓' : 'Copy code'}
+                </button>
+                <a
+                  href={selected.phone ? waLink(cardMessage(selected), selected.phone) : `https://api.whatsapp.com/send?text=${encodeURIComponent(cardMessage(selected))}`}
+                  target="_blank"
+                  rel="noopener"
+                  className="btn-secondary btn-sm"
+                >
+                  Send on WhatsApp
+                </a>
+                <button onClick={() => window.print()} className="btn-secondary btn-sm">Print card</button>
+              </div>
+            </section>
           )}
-        </section>
+
+          <section className="no-print mt-12">
+            <h2 className="text-h3 text-white">Issued cards ({issued.length})</h2>
+            <p className="mt-1.5 max-w-[65ch] text-body text-body">
+              This list is saved only in this browser. Use “Renew” for renewals — the new card
+              stays linked to the customer’s existing data.
+            </p>
+            {issued.length === 0 ? (
+              <div className="panel-flat mt-5 p-8 text-center">
+                <p className="text-body font-medium text-white">No cards issued yet.</p>
+                <p className="mt-1 text-small text-muted">Issue your first trial or paid card using the form above.</p>
+              </div>
+            ) : (
+              <div className="table-wrap mt-5">
+                <table className="table min-w-[820px]">
+                  <thead>
+                    <tr>
+                      <th scope="col">Academy</th>
+                      <th scope="col">Code</th>
+                      <th scope="col">Plan</th>
+                      <th scope="col">Expiry</th>
+                      <th scope="col" className="text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {issued.map((card) => {
+                      const expired = card.expiryISO < toISODate(new Date())
+                      return (
+                        <tr key={card.code}>
+                          <td>
+                            <p className="font-medium text-white">{card.academyName}</p>
+                            {card.phone && <p className="text-small text-muted">{card.phone}</p>}
+                          </td>
+                          <td className="font-mono text-small tracking-wide text-teal-bright">{card.code}</td>
+                          <td>
+                            {PLANS[card.plan].label}
+                            {card.months ? <span className="text-muted"> · {card.months} mo</span> : ''}
+                          </td>
+                          <td>
+                            <span className={expired ? 'badge badge-rose' : 'badge badge-teal'}>
+                              {formatDate(new Date(card.expiryISO + 'T00:00:00'))}{expired ? ' · expired' : ''}
+                            </span>
+                          </td>
+                          <td>
+                            <div className="flex flex-wrap justify-end gap-2">
+                              <button onClick={() => copyCode(card.code)} className="btn-secondary btn-sm">
+                                {copied === card.code ? 'Copied ✓' : 'Copy'}
+                              </button>
+                              <a
+                                href={card.phone ? waLink(cardMessage(card), card.phone) : `https://api.whatsapp.com/send?text=${encodeURIComponent(cardMessage(card))}`}
+                                target="_blank"
+                                rel="noopener"
+                                className="btn-secondary btn-sm"
+                              >
+                                WhatsApp
+                              </a>
+                              <button onClick={() => setSelected(card)} className="btn-secondary btn-sm">View</button>
+                              <button onClick={() => startRenew(card)} className="btn-primary btn-sm">Renew</button>
+                              <button onClick={() => removeCard(card.code)} className="btn-danger btn-sm">Remove</button>
+                            </div>
+                          </td>
+                        </tr>
+                      )
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+        </main>
       </div>
     </div>
   )

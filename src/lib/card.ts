@@ -1,7 +1,7 @@
 /**
- * Academy Hisab — Access Card system
+ * Acadivo — Access Card system
  * ----------------------------------
- * Card code format: AH-XXXXXX-XXXXXX  (12 readable characters)
+ * Card code format: AC-XXXXXX-XXXXXX (legacy AH- codes still validate)  (12 readable characters)
  *
  * The 12 characters are base32 (5 bits each = 60 bits) and encode:
  *   plan (2 bits) | expiry day (15 bits, days since 2024-01-01)
@@ -136,7 +136,7 @@ export function generateCardCode(plan: PlanId, expiry: Date, serial?: number): {
     const idx = Number((value >> BigInt(i * 5)) & 31n)
     chars += ALPHABET[idx]
   }
-  return { code: `AH-${chars.slice(0, 6)}-${chars.slice(6)}`, serial: s }
+  return { code: `AC-${chars.slice(0, 6)}-${chars.slice(6)}`, serial: s }
 }
 
 export type CardCheck =
@@ -147,13 +147,13 @@ export function validateCardCode(raw: string): CardCheck {
   const cleaned = raw
     .trim()
     .toUpperCase()
-    .replace(/^AH/, '')
+    .replace(/^(AH|AC)/, '')
     .replace(/[\s-]/g, '')
     .replace(/O/g, '0')
     .replace(/[IL]/g, '1')
 
   if (cleaned.length !== 12) {
-    return { ok: false, error: 'That code looks incomplete. Enter the full code printed on your card, for example AH-XXXXXX-XXXXXX.' }
+    return { ok: false, error: 'That code looks incomplete. Enter the full code printed on your card, for example AC-XXXXXX-XXXXXX.' }
   }
 
   let value = 0n
@@ -182,7 +182,7 @@ export function validateCardCode(raw: string): CardCheck {
   const expiry = dayNumberToDate(expiryDay)
   const today = new Date()
   const daysLeft = dateToDayNumber(expiry) - dateToDayNumber(today)
-  const code = `AH-${cleaned.slice(0, 6)}-${cleaned.slice(6)}`
+  const code = `AC-${cleaned.slice(0, 6)}-${cleaned.slice(6)}`
 
   if (daysLeft < 0) {
     return {

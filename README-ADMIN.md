@@ -1,4 +1,4 @@
-# Academy Hisab — Admin Guide (sirf Humayoon ke liye)
+# Acadivo — Admin Guide (sirf Humayoon ke liye)
 
 Ye file website par nazar nahi aati. Is mein access card issue karne ka poora tareeqa hai.
 
@@ -9,7 +9,7 @@ Ye file website par nazar nahi aati. Is mein access card issue karne ka poora ta
 3. Website par **#/admin** kholo (maslan `https://academy-hisab.pages.dev/#/admin`),
    admin password daalo, academy ka naam, customer ka WhatsApp number, plan aur
    kitne mahine ki payment mili hai — ye likh kar **"Issue Access Card"** dabao.
-4. Card ban jayega (code maslan `AH-XXXXXX-XXXXXX`). **"Send on WhatsApp"**
+4. Card ban jayega (code maslan `AC-XXXXXX-XXXXXX` (purane AH- codes bhi chalte hain)). **"Send on WhatsApp"**
    dabane se customer ko tayyar message chala jayega jis mein code, plan aur
    expiry likhi hogi. Chaho to card print karke bhi de sakte ho.
 5. Customer website par **"Access Card Login"** mein academy ka naam aur code
