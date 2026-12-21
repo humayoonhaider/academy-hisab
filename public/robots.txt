@@ -1,5 +1,9 @@
 User-agent: *
 Allow: /
 
-# TODO deploy ke baad: domain apne asal domain se badlein
+# Admin/login hash routes hain, search engines ke liye nahi
+Disallow: /#/admin
+Disallow: /#/dashboard
+
+# TODO: live domain milne par ye URL badal dein (README-ADMIN.md)
 Sitemap: https://academy-hisab.pages.dev/sitemap.xml

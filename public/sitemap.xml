@@ -1,8 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- TODO deploy ke baad: domain apne asal domain se badlein -->
+<!-- TODO: live domain milne par neeche wala domain badal dein.
+     Site ek hi page hai; #features/#pricing jaisay hash sections
+     sitemap mein nahi aate (search engines hash ignore karte hain),
+     is liye sirf home page list hai. -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://academy-hisab.pages.dev/</loc>
+    <lastmod>2026-12-21</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>

@@ -56,11 +56,11 @@ function DashboardPreview() {
     { name: 'Sofia Ahmed', cls: 'Grade 8 · A', fee: '1,500', status: 'Due' },
   ]
   return (
-    <div className="panel p-6 text-left">
+    <div className="panel tilt-soft p-6 text-left">
       <div className="flex items-start justify-between gap-4">
         <div>
           <p className="eyebrow">Dashboard</p>
-          <p className="mt-1.5 text-h3 text-white">Bright Future Academy</p>
+          <p className="mt-1.5 text-h3 text-navy">Bright Future Academy</p>
         </div>
         <span className="badge shrink-0">Demo preview</span>
       </div>
@@ -72,7 +72,7 @@ function DashboardPreview() {
         ].map((s) => (
           <div key={s.label} className="rounded-xl border border-line bg-ink-900 p-4">
             <p className="text-caption uppercase text-muted">{s.label}</p>
-            <p className="mt-1.5 truncate text-xl font-semibold tracking-tight text-white">{s.value}</p>
+            <p className="mt-1.5 truncate text-xl font-semibold tracking-tight text-navy">{s.value}</p>
           </div>
         ))}
       </div>
@@ -80,7 +80,7 @@ function DashboardPreview() {
         {rows.map((r) => (
           <li key={r.name} className="flex items-center justify-between gap-4 py-3.5">
             <div className="min-w-0">
-              <p className="truncate text-small font-medium text-white">{r.name}</p>
+              <p className="truncate text-small font-medium text-navy">{r.name}</p>
               <p className="text-small text-muted">{r.cls} · Fee {r.fee}</p>
             </div>
             <StatusBadge status={r.status} />
@@ -135,7 +135,7 @@ function Showcase() {
       </div>
       <div className="mt-10 grid items-center gap-10 lg:grid-cols-2">
         <div>
-          <h3 className="text-h2-sm text-white">{active.heading}</h3>
+          <h3 className="text-h2-sm text-navy">{active.heading}</h3>
           <p className="mt-4 max-w-[65ch] text-lead text-body">{active.text}</p>
           <ul className="mt-6 space-y-3">
             {active.points.map((p) => (
@@ -150,7 +150,7 @@ function Showcase() {
           {tab === 'fees' && (
             <div>
               <div className="flex items-center justify-between">
-                <p className="text-h3 text-white">Fees — this month</p>
+                <p className="text-h3 text-navy">Fees — this month</p>
                 <span className="badge">Demo</span>
               </div>
               <div className="mt-5 grid grid-cols-2 gap-4">
@@ -160,7 +160,7 @@ function Showcase() {
                 </div>
                 <div className="rounded-xl border border-line bg-ink-900 p-4">
                   <p className="text-caption uppercase text-muted">Outstanding</p>
-                  <p className="mt-1.5 text-2xl font-semibold tracking-tight text-rose-300">24,000</p>
+                  <p className="mt-1.5 text-2xl font-semibold tracking-tight text-rose-600">24,000</p>
                 </div>
               </div>
               <ul className="mt-2 divide-y divide-line/60">
@@ -170,7 +170,7 @@ function Showcase() {
                   ['Sofia Ahmed', 'Paid 0 of 1,500', 'Due'],
                 ].map(([n, s, st]) => (
                   <li key={n} className="flex items-center justify-between gap-4 py-3.5">
-                    <div><p className="text-small font-medium text-white">{n}</p><p className="text-small text-muted">{s}</p></div>
+                    <div><p className="text-small font-medium text-navy">{n}</p><p className="text-small text-muted">{s}</p></div>
                     <StatusBadge status={st} />
                   </li>
                 ))}
@@ -180,7 +180,7 @@ function Showcase() {
           {tab === 'attendance' && (
             <div>
               <div className="flex items-center justify-between">
-                <p className="text-h3 text-white">Attendance — Grade 9 · A</p>
+                <p className="text-h3 text-navy">Attendance — Grade 9 · A</p>
                 <span className="badge">Demo</span>
               </div>
               <ul className="mt-4 divide-y divide-line/60">
@@ -188,7 +188,7 @@ function Showcase() {
                   ['Ayesha Khan', true], ['Liam Carter', true], ['Bilal Ahmed', false], ['Emma Wilson', true],
                 ].map(([n, present]) => (
                   <li key={n as string} className="flex items-center justify-between gap-4 py-3.5">
-                    <p className="text-small font-medium text-white">{n}</p>
+                    <p className="text-small font-medium text-navy">{n}</p>
                     <span className="seg w-44">
                       <span className={`seg-btn ${present ? 'seg-btn-active' : ''}`}>Present</span>
                       <span className={`seg-btn ${!present ? 'bg-rose-500 font-semibold text-white' : ''}`}>Absent</span>
@@ -196,7 +196,7 @@ function Showcase() {
                   </li>
                 ))}
               </ul>
-              <p className="mt-3 text-small text-muted">Absent today: <span className="font-medium text-white">1 of 4</span></p>
+              <p className="mt-3 text-small text-muted">Absent today: <span className="font-medium text-navy">1 of 4</span></p>
             </div>
           )}
           {tab === 'vouchers' && (
@@ -224,7 +224,7 @@ function SectionHead({ eyebrow, title, sub }: { eyebrow: string; title: string; 
   return (
     <div className="max-w-2xl">
       <p className="eyebrow">{eyebrow}</p>
-      <h2 className="mt-3 text-h2-sm text-white md:text-h2">{title}</h2>
+      <h2 className="mt-3 text-h2-sm text-navy md:text-h2">{title}</h2>
       {sub && <p className="mt-4 text-lead text-body">{sub}</p>}
     </div>
   )
@@ -286,7 +286,7 @@ export default function Landing() {
           <section className="container-x grid items-center gap-12 py-16 md:py-24 lg:grid-cols-2 lg:gap-16">
             <div>
               <p className="eyebrow">Academy management software</p>
-              <h1 className="mt-4 text-display-sm text-white md:text-display">
+              <h1 className="mt-4 text-display-sm text-navy md:text-display">
                 Fees, attendance &amp; dues — one private dashboard.
               </h1>
               <p className="mt-6 max-w-[65ch] text-lead text-body">
@@ -304,7 +304,7 @@ export default function Landing() {
                 No installation · Works on phone &amp; computer · Payment arranged on WhatsApp, in your currency
               </p>
             </div>
-            <div className="space-y-6">
+            <div className="scene-3d space-y-6">
               <AccessCardVisual academyName="Bright Future Academy" planLabel="Growth" expiryLabel="12 / 2027" className="mx-auto max-w-md" />
               <DashboardPreview />
             </div>
@@ -320,11 +320,11 @@ export default function Landing() {
               />
               <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
                 {features.map((f) => (
-                  <article key={f.title} className="panel-flat flex h-full flex-col p-6">
+                  <article key={f.title} className="panel-flat lift flex h-full flex-col p-6">
                     <span className="grid h-11 w-11 place-items-center rounded-lg border border-teal/25 bg-teal/10 text-teal-bright">
                       <Icon name={f.icon} size={22} />
                     </span>
-                    <h3 className="mt-5 text-h3 text-white">{f.title}</h3>
+                    <h3 className="mt-5 text-h3 text-navy">{f.title}</h3>
                     <p className="mt-2 text-body text-body">{f.text}</p>
                   </article>
                 ))}
@@ -342,11 +342,11 @@ export default function Landing() {
               />
               <ol className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
                 {steps.map((s) => (
-                  <li key={s.n} className="panel-flat flex h-full flex-col p-6">
+                  <li key={s.n} className="panel-flat lift flex h-full flex-col p-6">
                     <span className="grid h-9 w-9 place-items-center rounded-full border border-teal/30 bg-teal/10 text-small font-semibold text-teal-bright">
                       {s.n}
                     </span>
-                    <h3 className="mt-5 text-h3 text-white">{s.title}</h3>
+                    <h3 className="mt-5 text-h3 text-navy">{s.title}</h3>
                     <p className="mt-2 text-body text-body">{s.text}</p>
                   </li>
                 ))}
@@ -380,14 +380,14 @@ export default function Landing() {
                   return (
                     <article
                       key={p.id}
-                      className={`relative flex h-full flex-col rounded-2xl border bg-ink-850 p-8 ${p.pop ? 'border-teal/50 shadow-panel' : 'border-line'}`}
+                      className={`lift relative flex h-full flex-col rounded-2xl border bg-ink-850 p-8 ${p.pop ? 'border-teal/50 shadow-panel' : 'border-line'}`}
                     >
                       {p.pop && (
                         <span className="badge badge-teal absolute -top-3 left-8 bg-ink-900">Most popular</span>
                       )}
-                      <h3 className="text-h3 text-white">{plan.label}</h3>
+                      <h3 className="text-h3 text-navy">{plan.label}</h3>
                       <p className="mt-1.5 text-small text-muted">{p.blurb}</p>
-                      <p className="mt-6 text-5xl font-semibold tracking-tight text-white">
+                      <p className="mt-6 text-5xl font-semibold tracking-tight text-navy">
                         ${plan.usdPrice}<span className="text-body font-normal text-muted"> /month</span>
                       </p>
                       <p className="mt-2 text-small text-body">Rs.{plan.price.toLocaleString('en-US')}/month in Pakistan</p>
@@ -425,7 +425,7 @@ export default function Landing() {
               <div className="grid content-start gap-x-10 gap-y-2 md:grid-cols-2">
                 {faqs.map((f) => (
                   <details key={f.q} className="group border-b border-line py-5">
-                    <summary className="flex cursor-pointer list-none items-start justify-between gap-4 text-body font-medium text-white marker:hidden">
+                    <summary className="flex cursor-pointer list-none items-start justify-between gap-4 text-body font-medium text-navy marker:hidden">
                       {f.q}
                       <span className="mt-0.5 shrink-0 text-teal-bright transition-transform group-open:rotate-45" aria-hidden="true">+</span>
                     </summary>
@@ -455,7 +455,7 @@ export default function Landing() {
           <section id="privacy" className="section border-t border-line">
             <div className="container-x grid gap-12 lg:grid-cols-2">
               <div>
-                <h2 className="text-h2-sm text-white">Privacy Policy</h2>
+                <h2 className="text-h2-sm text-navy">Privacy Policy</h2>
                 <div className="prose-x">
                   <p>Acadivo is fee, attendance and student-record software for academies, tuition centres, coaching institutes and small schools worldwide. This policy explains what information we collect and why.</p>
                   <p><strong>What we collect:</strong> only what you give us — your academy name, contact number, and the student and fee records you enter into the software. Contacting us on WhatsApp for a trial or access card gives us your number.</p>
@@ -466,7 +466,7 @@ export default function Landing() {
                 </div>
               </div>
               <div id="terms">
-                <h2 className="text-h2-sm text-white">Terms of Service</h2>
+                <h2 className="text-h2-sm text-navy">Terms of Service</h2>
                 <div className="prose-x">
                   <p>By using Acadivo you agree to these terms. The service is provided by Muhammad Humayoon and is available to academies, tuition centres, coaching institutes and small schools worldwide.</p>
                   <p><strong>Trial, access card and payment:</strong> the first 14 days are a free trial access card. After that, your chosen plan is paid monthly — arranged with us on WhatsApp in a currency and method that works for you — in exchange for an access card for that period. When a card expires, login stops; renewing issues a new card and your data remains.</p>
@@ -484,7 +484,7 @@ export default function Landing() {
             <div className="container-x">
               <div className="panel px-6 py-12 text-center md:px-12 md:py-16">
                 <p className="eyebrow">Start today</p>
-                <h2 className="mx-auto mt-3 max-w-2xl text-h2-sm text-white md:text-h2">Get your free trial card</h2>
+                <h2 className="mx-auto mt-3 max-w-2xl text-h2-sm text-navy md:text-h2">Get your free trial card</h2>
                 <p className="mx-auto mt-4 max-w-[65ch] text-lead text-body">
                   Message us on WhatsApp from anywhere in the world and we will issue your
                   academy’s 14-day trial access card.

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { OWNER_WHATSAPP_DISPLAY, formatDate, validateCardCode, waLink } from './lib/card'
 import { loadSession, saveSession } from './lib/store'
 import { AccessCardVisual, Logo } from './components/ui'
+import { REVOKED_MESSAGE, checkCardRevoked } from './lib/revoke'
 
 type Tab = 'login' | 'get' | 'renew'
 
@@ -18,7 +19,9 @@ export default function Login() {
   const [code, setCode] = useState('')
   const [error, setError] = useState('')
 
-  function submit(e: React.FormEvent) {
+  const [checking, setChecking] = useState(false)
+
+  async function submit(e: React.FormEvent) {
     e.preventDefault()
     setError('')
     if (!academyName.trim()) {
@@ -28,6 +31,15 @@ export default function Login() {
     const result = validateCardCode(code)
     if (!result.ok) {
       setError(result.error)
+      return
+    }
+    // Server-side revoke check. If the API is unreachable (offline/local
+    // preview) we allow login rather than lock a paying customer out.
+    setChecking(true)
+    const revoked = await checkCardRevoked(result.card.serial)
+    setChecking(false)
+    if (revoked) {
+      setError(REVOKED_MESSAGE)
       return
     }
     saveSession({
@@ -63,7 +75,7 @@ export default function Login() {
             planLabel={existing ? 'Member' : 'Access'}
             expiryLabel={expiryLabel}
           />
-          <h1 className="mt-7 text-2xl font-semibold tracking-tight text-white">Access Card Login</h1>
+          <h1 className="mt-7 text-2xl font-semibold tracking-tight text-navy">Access Card Login</h1>
           <p className="mt-2 text-body text-body">
             Enter the code printed on your Acadivo access card to open your dashboard.
           </p>
@@ -117,7 +129,7 @@ export default function Login() {
                   />
                 </div>
                 {error && <p className="alert-error" role="alert">{error}</p>}
-                <button type="submit" className="btn-primary btn-lg w-full">Open my dashboard</button>
+                <button type="submit" disabled={checking} className="btn-primary btn-lg w-full">{checking ? 'Checking card…' : 'Open my dashboard'}</button>
               </form>
               <p className="mt-5 text-small text-muted">
                 Keep your code private — anyone with it can open your dashboard on their device.
@@ -128,9 +140,9 @@ export default function Login() {
           {tab === 'get' && (
             <div className="mt-6 space-y-5">
               <p className="text-body text-body">
-                New to Acadivo? Start with a <strong className="font-semibold text-white">free 14-day trial card</strong> —
+                New to Acadivo? Start with a <strong className="font-semibold text-navy">free 14-day trial card</strong> —
                 no payment details asked. Or choose a paid plan from{' '}
-                <strong className="font-semibold text-white">$9/month</strong> (Rs.1,499 in Pakistan).
+                <strong className="font-semibold text-navy">$9/month</strong> (Rs.1,499 in Pakistan).
                 Cards are issued personally on WhatsApp, in your currency, wherever you are.
               </p>
               <a
@@ -161,7 +173,7 @@ export default function Login() {
               <p className="text-body text-body">
                 Card expired or about to expire? Renew on WhatsApp and we will issue a new card
                 linked to your existing academy —{' '}
-                <strong className="font-semibold text-white">your students, fees and attendance stay
+                <strong className="font-semibold text-navy">your students, fees and attendance stay
                 exactly as they are</strong> on your device.
               </p>
               {existing && (
@@ -190,7 +202,7 @@ export default function Login() {
           )}
         </div>
 
-        <a href="#home" className="mx-auto mt-8 text-small font-medium text-body transition-colors hover:text-white">
+        <a href="#home" className="mx-auto mt-8 text-small font-medium text-body transition-colors hover:text-navy">
           ← Back to website
         </a>
       </div>

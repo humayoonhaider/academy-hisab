@@ -17,13 +17,15 @@ import {
   type IssuedCard,
 } from './lib/store'
 import { AccessCardVisual, Icon, Logo } from './components/ui'
+import { ADMIN_PASSWORD } from './lib/adminSecret'
+import { setCardRevoked } from './lib/revoke'
 
 // ============================================================
 // ADMIN PASSWORD — Humayoon, apna password yahan badlein.
 // Neeche wali line mein maujooda password ki jagah apna mazboot
 // password likh kar dobara deploy karein. Tafseel: README-ADMIN.md
 // ============================================================
-const ADMIN_PASSWORD = 'Hisab@2026'
+// Admin password shared file mein hai: src/lib/adminSecret.ts
 
 function planPriceText(planId: PlanId): string {
   const plan = PLANS[planId]
@@ -104,6 +106,8 @@ export default function Admin() {
   // Renewal: reusing the old serial keeps the customer's data on their
   // device intact (data is keyed by serial).
   const [renewSerial, setRenewSerial] = useState<number | null>(null)
+  const [revokeMsg, setRevokeMsg] = useState('')
+  const [revokeBusy, setRevokeBusy] = useState<number | null>(null)
 
   function unlock(e: React.FormEvent) {
     e.preventDefault()
@@ -179,6 +183,26 @@ export default function Admin() {
     }
   }
 
+  async function toggleRevoke(card: IssuedCard) {
+    const nextRevoked = !card.revoked
+    const action = nextRevoked ? 'Revoke' : 'Unrevoke'
+    if (!window.confirm(`${action} the access card for "${card.academyName}" (${card.code})?${nextRevoked ? ' The customer will no longer be able to log in.' : ' The customer will be able to log in again.'}`)) return
+    setRevokeBusy(card.serial)
+    setRevokeMsg('')
+    const serverOk = await setCardRevoked(card.serial, ADMIN_PASSWORD, nextRevoked)
+    const next = issued.map((c) => (c.serial === card.serial ? { ...c, revoked: nextRevoked } : c))
+    setIssued(next)
+    saveIssuedCards(next)
+    setRevokeBusy(null)
+    setRevokeMsg(
+      serverOk
+        ? nextRevoked
+          ? `Card revoked on the server — "${card.academyName}" can no longer log in.`
+          : `Card unrevoked — "${card.academyName}" can log in again.`
+        : 'Server API unreachable (local preview?) — marked locally only. On the live site, revoke is stored on the server and blocks login everywhere.',
+    )
+  }
+
   function removeCard(code: string) {
     if (!window.confirm('Remove this card from your list? (The customer code will still work — this is only your list.)')) return
     const next = issued.filter((c) => c.code !== code)
@@ -198,7 +222,7 @@ export default function Admin() {
           <a href="#home" className="mx-auto" aria-label="Back to Acadivo home"><Logo /></a>
           <div className="panel mt-8 p-6 sm:p-8">
             <p className="eyebrow">Restricted</p>
-            <h1 className="mt-3 text-2xl font-semibold tracking-tight text-white">Admin Panel</h1>
+            <h1 className="mt-3 text-2xl font-semibold tracking-tight text-navy">Admin Panel</h1>
             <p className="mt-2 text-body text-body">Enter the admin password to issue access cards.</p>
             <form onSubmit={unlock} className="mt-6 space-y-5">
               <div>
@@ -217,7 +241,7 @@ export default function Admin() {
               <button type="submit" className="btn-primary btn-lg w-full">Unlock admin</button>
             </form>
           </div>
-          <a href="#home" className="mx-auto mt-8 text-small font-medium text-body transition-colors hover:text-white">
+          <a href="#home" className="mx-auto mt-8 text-small font-medium text-body transition-colors hover:text-navy">
             ← Back to website
           </a>
         </div>
@@ -255,7 +279,7 @@ export default function Admin() {
         <header className="no-print border-b border-line">
           <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4 px-6 py-6">
             <div>
-              <h1 className="text-2xl font-semibold tracking-tight text-white">Issue an access card</h1>
+              <h1 className="text-2xl font-semibold tracking-tight text-navy">Issue an access card</h1>
               <p className="mt-1 text-body text-body">
                 After payment arrives, create the card here and send it to the customer on WhatsApp.
               </p>
@@ -270,21 +294,22 @@ export default function Admin() {
         </header>
 
         <main className="mx-auto max-w-5xl px-6 py-8">
-          <div className="no-print grid gap-4 sm:grid-cols-3">
+          <div className="no-print grid gap-4 grid-cols-2 lg:grid-cols-4">
             {[
               { label: 'Cards issued', value: String(issued.length) },
               { label: 'Currently active', value: String(activeCount) },
               { label: 'Expired', value: String(issued.length - activeCount) },
+              { label: 'Revoked', value: String(issued.filter((c) => c.revoked).length) },
             ].map((s) => (
-              <div key={s.label} className="panel-flat p-5">
+              <div key={s.label} className="panel-flat lift p-5">
                 <p className="text-caption uppercase text-muted">{s.label}</p>
-                <p className="mt-2 text-3xl font-semibold tracking-tight text-white">{s.value}</p>
+                <p className="mt-2 text-3xl font-semibold tracking-tight text-navy">{s.value}</p>
               </div>
             ))}
           </div>
 
           <form onSubmit={generate} className="panel no-print mt-6 p-6 sm:p-8">
-            <h2 className="text-h3 text-white">{renewSerial ? 'Renewal card' : 'New card'}</h2>
+            <h2 className="text-h3 text-navy">{renewSerial ? 'Renewal card' : 'New card'}</h2>
             <div className="mt-6 grid gap-5 md:grid-cols-2">
               <div>
                 <label htmlFor="adm-academy" className="label">Academy name *</label>
@@ -364,7 +389,7 @@ export default function Admin() {
                       <strong className="font-semibold">
                         ${Math.round((selectedPlan.usdPrice * days) / 30)} · Rs.{Math.round((selectedPlan.price * days) / 30).toLocaleString('en-US')}
                       </strong>{' '}
-                      <span className="text-teal-100/70">(estimate only — confirm the amount with the customer)</span>
+                      <span className="text-teal-deep/70">(estimate only — confirm the amount with the customer)</span>
                     </>
                   )}
                   {selectedPlan.price === 0 && <> Free trial card — no payment.</>}
@@ -387,7 +412,7 @@ export default function Admin() {
 
           {selected && (
             <section className="mt-10">
-              <h2 className="no-print mb-6 text-center text-h3 text-white">Card ready — send it to the customer</h2>
+              <h2 className="no-print mb-6 text-center text-h3 text-navy">Card ready — send it to the customer</h2>
               <PrintableCard card={selected} />
               <div className="no-print mx-auto mt-6 flex max-w-md flex-wrap justify-center gap-2">
                 <button onClick={() => copyCode(selected.code)} className="btn-primary btn-sm">
@@ -407,14 +432,16 @@ export default function Admin() {
           )}
 
           <section className="no-print mt-12">
-            <h2 className="text-h3 text-white">Issued cards ({issued.length})</h2>
+            <h2 className="text-h3 text-navy">Issued cards ({issued.length})</h2>
             <p className="mt-1.5 max-w-[65ch] text-body text-body">
               This list is saved only in this browser. Use “Renew” for renewals — the new card
-              stays linked to the customer’s existing data.
+              stays linked to the customer’s existing data. “Revoke” blocks a card on the server,
+              so the customer cannot log in anymore; “Unrevoke” restores it.
             </p>
+            {revokeMsg && <p className="alert alert-ok mt-5" role="status">{revokeMsg}</p>}
             {issued.length === 0 ? (
               <div className="panel-flat mt-5 p-8 text-center">
-                <p className="text-body font-medium text-white">No cards issued yet.</p>
+                <p className="text-body font-medium text-navy">No cards issued yet.</p>
                 <p className="mt-1 text-small text-muted">Issue your first trial or paid card using the form above.</p>
               </div>
             ) : (
@@ -436,15 +463,15 @@ export default function Admin() {
                       return (
                         <tr key={card.code}>
                           <td>
-                            <p className="font-medium text-white">{card.academyName}</p>
+                            <p className="font-medium text-navy">{card.academyName}</p>
                             {card.phone && <p className="text-small text-muted">{card.phone}</p>}
                           </td>
                           <td className="font-mono text-small tracking-wide text-teal-bright">{card.code}</td>
                           <td>{PLANS[card.plan].label}</td>
                           <td className="whitespace-nowrap">{cardDays(card)} days</td>
                           <td>
-                            <span className={expired ? 'badge badge-rose' : 'badge badge-teal'}>
-                              {formatDate(new Date(card.expiryISO + 'T00:00:00'))}{expired ? ' · expired' : ''}
+                            <span className={card.revoked ? 'badge badge-rose' : expired ? 'badge badge-rose' : 'badge badge-teal'}>
+                              {card.revoked ? 'Revoked' : `${formatDate(new Date(card.expiryISO + 'T00:00:00'))}${expired ? ' · expired' : ''}`}
                             </span>
                           </td>
                           <td>
@@ -462,6 +489,13 @@ export default function Admin() {
                               </a>
                               <button onClick={() => setSelected(card)} className="btn-secondary btn-sm">View</button>
                               <button onClick={() => startRenew(card)} className="btn-primary btn-sm">Renew</button>
+                              <button
+                                onClick={() => toggleRevoke(card)}
+                                disabled={revokeBusy === card.serial}
+                                className={card.revoked ? 'btn-secondary btn-sm' : 'btn-danger btn-sm'}
+                              >
+                                {revokeBusy === card.serial ? 'Working…' : card.revoked ? 'Unrevoke' : 'Revoke'}
+                              </button>
                               <button onClick={() => removeCard(card.code)} className="btn-danger btn-sm">Remove</button>
                             </div>
                           </td>

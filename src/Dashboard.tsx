@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   PLANS,
   currentMonth,
@@ -23,6 +23,7 @@ import {
   type Student,
 } from './lib/store'
 import { Icon, Logo } from './components/ui'
+import { REVOKED_MESSAGE, checkCardRevoked } from './lib/revoke'
 
 type Tab = 'summary' | 'students' | 'fees' | 'attendance'
 
@@ -54,7 +55,7 @@ function PageHead({ title, sub, children }: { title: string; sub?: string; child
   return (
     <div className="flex flex-wrap items-end justify-between gap-4">
       <div>
-        <h2 className="text-2xl font-semibold tracking-tight text-white">{title}</h2>
+        <h2 className="text-2xl font-semibold tracking-tight text-navy">{title}</h2>
         {sub && <p className="mt-1 text-body text-body">{sub}</p>}
       </div>
       {children}
@@ -65,7 +66,7 @@ function PageHead({ title, sub, children }: { title: string; sub?: string; child
 function EmptyState({ title, text, action }: { title: string; text: string; action?: React.ReactNode }) {
   return (
     <div className="panel-flat p-10 text-center">
-      <p className="text-body font-medium text-white">{title}</p>
+      <p className="text-body font-medium text-navy">{title}</p>
       <p className="mx-auto mt-1.5 max-w-md text-small text-muted">{text}</p>
       {action && <div className="mt-5">{action}</div>}
     </div>
@@ -91,6 +92,20 @@ export default function Dashboard({ session }: { session: Session }) {
     clearSession()
     window.location.hash = '#/login'
   }
+
+  // Server-side revoke check on load: if the admin revoked this card,
+  // sign out immediately. API unreachable (offline) -> stay signed in.
+  useEffect(() => {
+    let cancelled = false
+    checkCardRevoked(session.serial).then((revoked) => {
+      if (!cancelled && revoked) {
+        window.alert(REVOKED_MESSAGE)
+        clearSession()
+        window.location.hash = '#/login'
+      }
+    })
+    return () => { cancelled = true }
+  }, [session.serial])
 
   const month = currentMonth()
   const today = todayISO()
@@ -159,10 +174,10 @@ export default function Dashboard({ session }: { session: Session }) {
   ]
 
   const stats = [
-    { label: 'Total students', value: String(data.students.length), sub: `Plan limit: ${plan.studentLimit.toLocaleString('en-US')}`, tone: 'text-white' },
+    { label: 'Total students', value: String(data.students.length), sub: `Plan limit: ${plan.studentLimit.toLocaleString('en-US')}`, tone: 'text-navy' },
     { label: `Fees collected · ${monthLabel(month)}`, value: money(summary.collected), sub: 'In your own currency', tone: 'text-teal-bright' },
-    { label: 'Outstanding this month', value: money(summary.outstanding), sub: 'Still to collect', tone: 'text-rose-300' },
-    { label: 'Absent today', value: String(summary.absentToday), sub: 'From today’s attendance', tone: 'text-white' },
+    { label: 'Outstanding this month', value: money(summary.outstanding), sub: 'Still to collect', tone: 'text-rose-600' },
+    { label: 'Absent today', value: String(summary.absentToday), sub: 'From today’s attendance', tone: 'text-navy' },
   ]
 
   return (
@@ -188,11 +203,11 @@ export default function Dashboard({ session }: { session: Session }) {
         <div className="mt-auto hidden px-6 py-6 lg:block">
           <div className="rounded-xl border border-line bg-ink-900 p-4">
             <p className="text-caption uppercase text-muted">{plan.label} plan</p>
-            <p className="mt-1.5 truncate text-small font-medium text-white">{session.academyName}</p>
+            <p className="mt-1.5 truncate text-small font-medium text-navy">{session.academyName}</p>
             <p className="mt-1 text-small text-muted">
               Valid until {formatDate(new Date(session.expiryISO + 'T00:00:00'))}
               {daysLeft >= 0 && (
-                <span className={daysLeft <= 7 ? 'font-semibold text-rose-300' : ''}>
+                <span className={daysLeft <= 7 ? 'font-semibold text-rose-600' : ''}>
                   {' '}· {daysLeft === 0 ? 'last day today' : `${daysLeft} day${daysLeft === 1 ? '' : 's'} left`}
                 </span>
               )}
@@ -211,14 +226,14 @@ export default function Dashboard({ session }: { session: Session }) {
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div className="min-w-0">
                 <p className="eyebrow">{plan.label} plan</p>
-                <h1 className="mt-2 truncate text-2xl font-semibold tracking-tight text-white md:text-3xl">
+                <h1 className="mt-2 truncate text-2xl font-semibold tracking-tight text-navy md:text-3xl">
                   {session.academyName}
                 </h1>
                 <p className="mt-1.5 text-body text-body">
                   Card <span className="font-mono font-medium text-teal-bright">{session.code}</span> · Valid until{' '}
-                  <strong className="font-semibold text-white">{formatDate(new Date(session.expiryISO + 'T00:00:00'))}</strong>
+                  <strong className="font-semibold text-navy">{formatDate(new Date(session.expiryISO + 'T00:00:00'))}</strong>
                   {daysLeft >= 0 && (
-                    <span className={daysLeft <= 7 ? 'font-semibold text-rose-300' : ''}>
+                    <span className={daysLeft <= 7 ? 'font-semibold text-rose-600' : ''}>
                       {' '}({daysLeft === 0 ? 'last day today' : `${daysLeft} day${daysLeft === 1 ? '' : 's'} left`})
                     </span>
                   )}
@@ -254,7 +269,7 @@ export default function Dashboard({ session }: { session: Session }) {
               <PageHead title="Summary" sub={`${monthLabel(month)} at a glance.`} />
               <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 {stats.map((s) => (
-                  <div key={s.label} className="panel-flat p-5">
+                  <div key={s.label} className="panel-flat lift p-5">
                     <p className="text-caption uppercase text-muted">{s.label}</p>
                     <p className={`mt-2 truncate text-3xl font-semibold tracking-tight ${s.tone}`}>{s.value}</p>
                     <p className="mt-1.5 text-small text-muted">{s.sub}</p>
@@ -273,7 +288,7 @@ export default function Dashboard({ session }: { session: Session }) {
               )}
 
               <div className="panel no-print mt-6 p-6 sm:p-8">
-                <h3 className="text-h3 text-white">Protect your data</h3>
+                <h3 className="text-h3 text-navy">Protect your data</h3>
                 <p className="mt-2 max-w-[65ch] text-body text-body">
                   Your records are currently saved in this browser on this device. Clearing browser
                   data or changing device can remove them, so download a backup regularly and keep
@@ -383,7 +398,7 @@ function StudentsTab({
       <PageHead title="Students" sub={`${data.students.length} of ${limit.toLocaleString('en-US')} on your plan.`} />
 
       <form onSubmit={submit} className="panel mt-6 p-6 sm:p-8">
-        <h3 className="text-h3 text-white">{editingId ? 'Edit student' : 'Add a student'}</h3>
+        <h3 className="text-h3 text-navy">{editingId ? 'Edit student' : 'Add a student'}</h3>
         <div className="mt-6 grid gap-5 md:grid-cols-2">
           <div>
             <label htmlFor="st-name" className="label">Student name *</label>
@@ -423,7 +438,7 @@ function StudentsTab({
       </form>
 
       <div className="mt-8 flex flex-wrap items-center justify-between gap-4">
-        <h3 className="text-h3 text-white">All students</h3>
+        <h3 className="text-h3 text-navy">All students</h3>
         <div className="w-full max-w-xs">
           <label htmlFor="st-search" className="sr-only">Search students</label>
           <input
@@ -457,10 +472,10 @@ function StudentsTab({
               <tbody>
                 {filtered.map((s) => (
                   <tr key={s.id}>
-                    <td className="font-medium text-white">{s.name}</td>
+                    <td className="font-medium text-navy">{s.name}</td>
                     <td>{s.className}</td>
                     <td>{s.guardianPhone || '—'}</td>
-                    <td className="text-right font-medium text-white">{money(s.monthlyFee)}</td>
+                    <td className="text-right font-medium text-navy">{money(s.monthlyFee)}</td>
                     <td>
                       <div className="flex justify-end gap-2">
                         <button onClick={() => edit(s)} className="btn-secondary btn-sm">Edit</button>
@@ -535,13 +550,13 @@ function FeesTab({
       </PageHead>
 
       <div className="no-print mt-6 grid gap-4 sm:grid-cols-2">
-        <div className="panel-flat p-5">
+        <div className="panel-flat lift p-5">
           <p className="text-caption uppercase text-muted">Collected</p>
           <p className="mt-2 text-3xl font-semibold tracking-tight text-teal-bright">{money(totalCollected)}</p>
         </div>
-        <div className="panel-flat p-5">
+        <div className="panel-flat lift p-5">
           <p className="text-caption uppercase text-muted">Outstanding</p>
-          <p className="mt-2 text-3xl font-semibold tracking-tight text-rose-300">{money(totalOutstanding)}</p>
+          <p className="mt-2 text-3xl font-semibold tracking-tight text-rose-600">{money(totalOutstanding)}</p>
         </div>
       </div>
 
@@ -570,12 +585,12 @@ function FeesTab({
                   return (
                     <tr key={s.id}>
                       <td>
-                        <p className="font-medium text-white">{s.name}</p>
+                        <p className="font-medium text-navy">{s.name}</p>
                         <p className="text-small text-muted">{s.className}</p>
                       </td>
                       <td className="text-right">{money(s.monthlyFee)}</td>
                       <td className="text-right">{money(paid)}</td>
-                      <td className="text-right font-medium text-white">{money(due)}</td>
+                      <td className="text-right font-medium text-navy">{money(due)}</td>
                       <td><span className={badge}>{status}</span></td>
                       <td>
                         <div className="flex flex-wrap items-center gap-2">
@@ -602,7 +617,7 @@ function FeesTab({
       </div>
 
       <div className="panel no-print mt-6 p-6 sm:p-8">
-        <h3 className="text-h3 text-white">
+        <h3 className="text-h3 text-navy">
           Outstanding dues — {monthLabel(month)}
         </h3>
         <p className="mt-1.5 text-body text-body">
@@ -615,11 +630,11 @@ function FeesTab({
             {duesList.map(({ student: s, due }) => (
               <li key={s.id} className="flex flex-wrap items-center justify-between gap-3 py-3.5">
                 <span className="text-body text-body">
-                  <span className="font-medium text-white">{s.name}</span>
+                  <span className="font-medium text-navy">{s.name}</span>
                   <span className="text-muted"> · {s.className}{s.guardianPhone ? ` · ${s.guardianPhone}` : ''}</span>
                 </span>
                 <span className="flex items-center gap-3">
-                  <strong className="font-semibold text-rose-300">{money(due)}</strong>
+                  <strong className="font-semibold text-rose-600">{money(due)}</strong>
                   {s.guardianPhone && (
                     <a
                       href={waLink(
@@ -741,7 +756,7 @@ function AttendanceTab({
         <button onClick={markAllPresent} className="btn-secondary">Mark all present</button>
         <button onClick={save} className="btn-primary">Save attendance</button>
         <p className="text-body text-body">
-          Absent: <strong className="font-semibold text-white">{absentList.length}</strong> / {visible.length}
+          Absent: <strong className="font-semibold text-navy">{absentList.length}</strong> / {visible.length}
         </p>
       </div>
 
@@ -763,7 +778,7 @@ function AttendanceTab({
                   const mark = marks[s.id]
                   return (
                     <tr key={s.id}>
-                      <td className="font-medium text-white">{s.name}</td>
+                      <td className="font-medium text-navy">{s.name}</td>
                       <td>{s.className}</td>
                       <td>
                         <div className="seg ml-auto w-52" role="group" aria-label={`Attendance for ${s.name}`}>

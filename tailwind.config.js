@@ -4,11 +4,13 @@ export default {
   theme: {
     extend: {
       colors: {
-        ink: { 950: '#070B14', 900: '#0A0F1A', 850: '#0D1424', 800: '#111A2E', 700: '#1B2742' },
-        line: 'rgba(255,255,255,0.08)',
-        body: '#A7B3C7',
-        muted: '#7C8AA5',
-        teal: { DEFAULT: '#14B8A6', bright: '#2DD4BF', deep: '#0F766E' },
+        // White theme: ink = page/panel surfaces, navy = heading text
+        ink: { 950: '#0B1B33', 900: '#F7FAFC', 850: '#FFFFFF', 800: '#F1F5F9', 700: '#E2E8F0' },
+        navy: '#0B1B33',
+        line: 'rgba(15,23,42,0.09)',
+        body: '#475569',
+        muted: '#64748B',
+        teal: { DEFAULT: '#0D9488', bright: '#0F766E', deep: '#115E59' },
         gold: { 300: '#E7C87A', 400: '#D9B45B', 500: '#B8933A' },
       },
       fontFamily: {
@@ -28,8 +30,8 @@ export default {
       },
       maxWidth: { site: '75rem' },
       boxShadow: {
-        panel: '0 1px 2px rgba(0,0,0,.4), 0 16px 40px -24px rgba(0,0,0,.7)',
-        pop: '0 24px 64px -24px rgba(0,0,0,.8)',
+        panel: '0 1px 2px rgba(15,23,42,.05), 0 12px 32px -12px rgba(15,23,42,.14), 0 32px 64px -32px rgba(15,23,42,.18)',
+        pop: '0 2px 4px rgba(15,23,42,.08), 0 24px 48px -16px rgba(11,27,51,.28), 0 48px 96px -40px rgba(11,27,51,.35)',
       },
     },
   },

@@ -37,9 +37,9 @@ expire code par customer ko saaf English error milta hai (site ab global/English
 ## Admin password
 
 - Default password: **`Hisab@2026`**
-- **Launch se pehle zaroor badlo.** File `src/Admin.tsx` kholo, upar
-  `const ADMIN_PASSWORD = 'Hisab@2026'` wali line mein apna mazboot password
-  likho, phir GitHub push + Cloudflare deploy dobara karo.
+- **Launch se pehle zaroor badlo.** File `src/lib/adminSecret.ts` kholo,
+  wahan password badlo — Admin panel aur revoke API (Worker) dono yahi
+  ek jagah se parhte hain. Phir GitHub push + Cloudflare deploy dobara karo.
 - Password kisi customer ko mat do. Admin link (#/admin) website par kahin
   link nahi kiya gaya, lekin password hi asal hifazat hai.
 
@@ -79,3 +79,43 @@ Supabase backend lagana hai taake:
 
 Tab tak ye access-card wala system MDCAT site ki tarah kaam karega: payment
 lo, card issue karo, customer login karke apna hisab chalaye.
+
+
+## Card revoke karna (band karna)
+
+- Admin panel ki issued-cards list mein har card par **Revoke** button hai.
+  Dabane se card **server par** (Cloudflare KV) band ho jata hai: customer
+  login kare to "This access card has been revoked" ka message milega, aur
+  agar wo pehle se dashboard mein hai to page load par khud logout ho jayega.
+- Galti se band ho jaye to wahi **Unrevoke** dabao, card dobara chal jayega.
+- Renewal card bhi usi serial par banta hai, is liye revoke kiya gaya serial
+  renew karne se pehle Unrevoke karna hoga, warna naya card bhi band rahega.
+- Local preview (apne computer par test) mein server API nahi hoti, wahan
+  revoke sirf list mein mark hota hai. Asal bandish live site par hoti hai.
+- Pehli deploy par Cloudflare KV namespace khud ban jana chahiye
+  (wrangler.toml mein `[[kv_namespaces]] binding = "CARDS"`, bina id ke).
+  Agar deploy error aye to Cloudflare dashboard > Storage & Databases > KV
+  mein namespace bana kar us ki id wrangler.toml mein `id = "..."` likh do.
+
+## Google Search Console mein register karna
+
+SEO tayyar hai (title/description, canonical, Open Graph, FAQ + Organization
+schema, robots.txt, sitemap.xml). Register karne ke liye live URL chahiye:
+
+1. Site deploy ho jaye aur asal live link mil jaye (maslan
+   `https://academy-hisab.<tumhara-subdomain>.workers.dev`).
+2. `index.html` mein canonical/og:url, aur `public/robots.txt` +
+   `public/sitemap.xml` mein jo `academy-hisab.pages.dev` likha hai, use
+   asal live domain se badal kar dobara deploy karo.
+3. [search.google.com/search-console](https://search.google.com/search-console)
+   par apne Google account se login karo > **Add property** >
+   **URL prefix** mein live URL daalo.
+4. Verification mein **HTML tag** chuno. Google ek meta tag dega
+   (`<meta name="google-site-verification" content="..." />`) — wo code
+   mujhe bhej do ya `index.html` mein jahan comment likha hai
+   "Google Search Console verification: yahan apna tag lagayein" wahan
+   laga kar deploy karo, phir Search Console mein **Verify** dabao.
+5. Verify ho jaye to left menu **Sitemaps** mein `sitemap.xml` likh kar
+   **Submit** kar do.
+6. Google ko index karne mein kuch din lag sakte hain. **URL Inspection**
+   mein home page daal kar "Request indexing" bhi kar sakte ho.

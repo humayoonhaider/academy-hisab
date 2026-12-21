@@ -27,7 +27,7 @@ export function Logo({ compact = false }: { compact?: boolean }) {
   return (
     <span className="inline-flex items-center gap-2.5">
       <LogoMark size={32} />
-      {!compact && <span className="text-[17px] font-semibold tracking-tight text-white">Acadivo</span>}
+      {!compact && <span className="text-[17px] font-semibold tracking-tight text-navy">Acadivo</span>}
     </span>
   )
 }
@@ -91,7 +91,7 @@ export function AccessCardVisual({
 }) {
   return (
     <div
-      className={`relative aspect-[1.586] w-full select-none overflow-hidden rounded-2xl p-6 shadow-pop ${className}`}
+      className={`card-3d relative aspect-[1.586] w-full select-none overflow-hidden rounded-2xl p-6 ${className}`}
       style={{
         background: 'linear-gradient(130deg, #0B1B33 0%, #0A2E3A 55%, #0F766E 130%)',
         border: '1px solid rgba(255,255,255,0.14)',

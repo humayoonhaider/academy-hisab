@@ -51,6 +51,8 @@ export interface IssuedCard {
   days?: number
   issuedAt: string
   expiryISO: string
+  /** Marked when the admin revokes this card (server KV is the source of truth). */
+  revoked?: boolean
 }
 
 const SESSION_KEY = 'ah_session'

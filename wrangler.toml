@@ -1,8 +1,18 @@
-# Cloudflare Workers static assets config — Acadivo (worker name academy-hisab rakha hai taake maujooda deploy/domain na toote)
+# Cloudflare Worker + static assets — Acadivo
+# (worker name academy-hisab rakha hai taake maujooda deploy/domain na toote)
 # Build command: npm run build   Deploy command: npx wrangler deploy
 name = "academy-hisab"
+main = "src/worker.ts"
 compatibility_date = "2026-12-20"
 
 [assets]
 directory = "./dist"
+binding = "ASSETS"
 not_found_handling = "single-page-application"
+
+# Revoked access cards. No id: wrangler 4 auto-provisions the KV
+# namespace on first deploy. Agar auto-provision fail ho to Cloudflare
+# dashboard > Storage & Databases > KV mein namespace bana kar us ki
+# id yahan likhein: id = "..."
+[[kv_namespaces]]
+binding = "CARDS"
