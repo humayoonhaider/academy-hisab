@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+
+# TODO deploy ke baad: domain apne asal domain se badlein
+Sitemap: https://academy-hisab.pages.dev/sitemap.xml

@@ -1,0 +1,7 @@
+# Cloudflare Pages config — Academy Hisab
+# Deploy: Cloudflare dashboard > Workers & Pages > Create > Pages >
+# Connect to Git > humayoonhaider/academy-hisab
+# Build command: npm run build   Output directory: dist
+name = "academy-hisab"
+compatibility_date = "2026-12-20"
+pages_build_output_dir = "dist"
