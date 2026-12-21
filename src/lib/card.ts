@@ -23,15 +23,16 @@ export interface PlanInfo {
   id: PlanId
   code: number
   label: string
-  price: number // Rs / month, 0 for trial
+  price: number // PKR / month, 0 for trial
+  usdPrice: number // USD / month (global list price), 0 for trial
   studentLimit: number
 }
 
 export const PLANS: Record<PlanId, PlanInfo> = {
-  trial: { id: 'trial', code: 0, label: 'Trial (14 din)', price: 0, studentLimit: 150 },
-  starter: { id: 'starter', code: 1, label: 'Starter', price: 1499, studentLimit: 150 },
-  growth: { id: 'growth', code: 2, label: 'Growth', price: 2499, studentLimit: 400 },
-  school: { id: 'school', code: 3, label: 'School', price: 3999, studentLimit: 1000 },
+  trial: { id: 'trial', code: 0, label: 'Trial (14 days)', price: 0, usdPrice: 0, studentLimit: 150 },
+  starter: { id: 'starter', code: 1, label: 'Starter', price: 1499, usdPrice: 9, studentLimit: 150 },
+  growth: { id: 'growth', code: 2, label: 'Growth', price: 2499, usdPrice: 15, studentLimit: 400 },
+  school: { id: 'school', code: 3, label: 'School', price: 3999, usdPrice: 24, studentLimit: 1000 },
 }
 
 export const PLAN_BY_CODE: PlanInfo[] = [PLANS.trial, PLANS.starter, PLANS.growth, PLANS.school]
@@ -43,7 +44,8 @@ export function waLink(text: string, phone?: string): string {
   const encoded = encodeURIComponent(text)
   if (phone) {
     let digits = phone.replace(/\D/g, '')
-    if (digits.startsWith('0')) digits = '92' + digits.slice(1)
+    if (digits.startsWith('00')) digits = digits.slice(2)
+    else if (digits.startsWith('0')) digits = '92' + digits.slice(1)
     if (digits.length >= 10) return `https://wa.me/${digits}?text=${encoded}`
   }
   return `https://wa.me/${OWNER_WHATSAPP}?text=${encoded}`
@@ -151,14 +153,14 @@ export function validateCardCode(raw: string): CardCheck {
     .replace(/[IL]/g, '1')
 
   if (cleaned.length !== 12) {
-    return { ok: false, error: 'Code ghalat lag raha hai. Card par likha poora code likhein, maslan AH-XXXXXX-XXXXXX.' }
+    return { ok: false, error: 'That code looks incomplete. Enter the full code printed on your card, for example AH-XXXXXX-XXXXXX.' }
   }
 
   let value = 0n
   for (const ch of cleaned) {
     const idx = ALPHABET.indexOf(ch)
     if (idx === -1) {
-      return { ok: false, error: 'Code mein ghalat harf hai. Card dekh kar dobara likhein.' }
+      return { ok: false, error: 'That code contains an invalid character. Please check your card and try again.' }
     }
     value = (value << 5n) | BigInt(idx)
   }
@@ -166,7 +168,7 @@ export function validateCardCode(raw: string): CardCheck {
   const payload = value >> 20n
   const givenChecksum = value & 0xfffffn
   if (givenChecksum !== checksum(payload)) {
-    return { ok: false, error: 'Ye access card code durust nahi hai. Code dobara check karein, ya WhatsApp par rabta karein.' }
+    return { ok: false, error: 'This access card code is not valid. Check the code, or contact us on WhatsApp.' }
   }
 
   const planCode = Number(payload >> 38n)
@@ -174,7 +176,7 @@ export function validateCardCode(raw: string): CardCheck {
   const serial = Number(payload & 0x7fffffn)
   const plan = PLAN_BY_CODE[planCode]
   if (!plan || serial === 0) {
-    return { ok: false, error: 'Ye access card code durust nahi hai. WhatsApp par rabta karein.' }
+    return { ok: false, error: 'This access card code is not valid. Please contact us on WhatsApp.' }
   }
 
   const expiry = dayNumberToDate(expiryDay)
@@ -185,7 +187,7 @@ export function validateCardCode(raw: string): CardCheck {
   if (daysLeft < 0) {
     return {
       ok: false,
-      error: `Aap ka access card ${formatDate(expiry)} ko expire ho gaya tha. Renew karne ke liye WhatsApp (${OWNER_WHATSAPP_DISPLAY}) par message karein, naya card mil jayega.`,
+      error: `Your access card expired on ${formatDate(expiry)}. Message us on WhatsApp (${OWNER_WHATSAPP_DISPLAY}) to renew and receive a new card.`,
     }
   }
 

@@ -130,6 +130,12 @@ export function feeKey(studentId: string, month: string): string {
   return `${studentId}:${month}`
 }
 
+/** Fee amounts are entered in the academy's own currency, so format plainly. */
+export function money(amount: number): string {
+  return amount.toLocaleString('en-US')
+}
+
+/** @deprecated use money() — kept so older imports keep working. */
 export function rs(amount: number): string {
-  return `Rs.${amount.toLocaleString('en-PK')}`
+  return money(amount)
 }

@@ -3,11 +3,156 @@
 @tailwind utilities;
 
 html { scroll-behavior: smooth; }
-body { background:#f7faf8; color:#14201a; font-family:system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif; }
+body {
+  background: #030B16;
+  color: #e2eefc;
+  font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+::selection { background: rgba(34,211,238,.35); color: #fff; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: #061222; }
+::-webkit-scrollbar-thumb { background: #12325c; border-radius: 8px; border: 2px solid #061222; }
+::-webkit-scrollbar-thumb:hover { background: #1b4a85; }
+input[type='date'], input[type='month'] { color-scheme: dark; }
+select option { background: #0a1f3a; color: #e2eefc; }
 
-/* Print: sirf card / voucher print ho, baaki page nahi */
+@layer components {
+  .glass {
+    background: linear-gradient(160deg, rgba(18,50,92,.42), rgba(8,24,46,.55) 55%, rgba(6,18,34,.72));
+    border: 1px solid rgba(147,184,221,.16);
+    box-shadow: 0 24px 60px -24px rgba(0,0,0,.75), inset 0 1px 0 rgba(255,255,255,.06);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+  }
+  .glass-soft {
+    background: rgba(10,31,58,.38);
+    border: 1px solid rgba(147,184,221,.13);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+  .hairline { border-color: rgba(147,184,221,.14); }
+  .eyebrow {
+    @apply inline-flex items-center gap-2 rounded-full px-3 py-1 text-[11px] font-bold uppercase tracking-[.22em];
+    color: #67e8f9;
+    background: rgba(6,182,212,.09);
+    border: 1px solid rgba(34,211,238,.28);
+  }
+  .grad-text {
+    background: linear-gradient(92deg, #f2f8ff 5%, #67e8f9 42%, #2dd4bf 68%, #f6d58a 105%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 font-bold text-ink-950 transition duration-300;
+    background: linear-gradient(120deg, #67e8f9, #2dd4bf 55%, #14b8a6);
+    box-shadow: 0 14px 36px -12px rgba(20,184,166,.65), inset 0 1px 0 rgba(255,255,255,.5);
+  }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 20px 44px -12px rgba(20,184,166,.8), inset 0 1px 0 rgba(255,255,255,.5); }
+  .btn-gold {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 font-bold text-ink-950 transition duration-300;
+    background: linear-gradient(120deg, #f6d58a, #e9bc55 55%, #d4a017);
+    box-shadow: 0 14px 36px -12px rgba(212,160,23,.6), inset 0 1px 0 rgba(255,255,255,.55);
+  }
+  .btn-gold:hover { transform: translateY(-2px); }
+  .btn-ghost {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 font-bold text-ice-100 transition duration-300;
+    background: rgba(18,50,92,.35);
+    border: 1px solid rgba(147,184,221,.28);
+  }
+  .btn-ghost:hover { border-color: rgba(103,232,249,.6); color: #fff; transform: translateY(-2px); }
+  .btn-wa {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 font-bold transition duration-300;
+    background: linear-gradient(120deg, #34e07a, #25d366 60%, #128c4b);
+    color: #04150b;
+    box-shadow: 0 14px 36px -12px rgba(37,211,102,.55);
+  }
+  .btn-wa:hover { transform: translateY(-2px); }
+  .input-dark {
+    @apply w-full rounded-xl px-3.5 py-2.5 text-ice-50 outline-none transition placeholder:text-ice-500;
+    background: rgba(3,11,22,.62);
+    border: 1px solid rgba(147,184,221,.22);
+  }
+  .input-dark:focus { border-color: rgba(34,211,238,.75); box-shadow: 0 0 0 3px rgba(34,211,238,.16); }
+  .input-dark:disabled { opacity: .45; }
+  .label-dark { @apply mb-1.5 block text-[11px] font-bold uppercase tracking-[.16em] text-ice-300; }
+  .seg {
+    @apply flex gap-1 rounded-2xl p-1;
+    background: rgba(3,11,22,.66);
+    border: 1px solid rgba(147,184,221,.18);
+  }
+  .seg-btn {
+    @apply flex-1 whitespace-nowrap rounded-xl px-3 py-2 text-sm font-bold text-ice-300 transition duration-300;
+  }
+  .seg-btn:hover { color: #fff; }
+  .seg-btn-active {
+    color: #030B16;
+    background: linear-gradient(120deg, #67e8f9, #2dd4bf);
+    box-shadow: 0 8px 22px -8px rgba(20,184,166,.7);
+  }
+  .chip {
+    @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold;
+    border: 1px solid rgba(147,184,221,.2);
+    background: rgba(18,50,92,.35);
+  }
+  .alert-error {
+    @apply rounded-xl px-3.5 py-2.5 text-sm font-medium;
+    color: #fecdd3;
+    background: rgba(190,18,60,.14);
+    border: 1px solid rgba(251,113,133,.4);
+  }
+  .alert-ok {
+    @apply rounded-xl px-3.5 py-2.5 text-sm font-medium;
+    color: #99f6e4;
+    background: rgba(20,184,166,.12);
+    border: 1px solid rgba(45,212,191,.4);
+  }
+  .alert-warn {
+    @apply rounded-xl px-3.5 py-2.5 text-sm font-medium;
+    color: #fde68a;
+    background: rgba(212,160,23,.12);
+    border: 1px solid rgba(233,188,85,.42);
+  }
+}
+
+/* Animated blueprint grid + glow washes behind everything */
+.bg-stage {
+  background:
+    radial-gradient(900px 520px at 82% -8%, rgba(6,182,212,.20), transparent 62%),
+    radial-gradient(820px 560px at 8% 12%, rgba(20,184,166,.14), transparent 60%),
+    radial-gradient(700px 500px at 55% 108%, rgba(212,160,23,.08), transparent 60%),
+    linear-gradient(180deg, #030B16 0%, #050f1f 46%, #030B16 100%);
+}
+.bg-grid {
+  background-image:
+    linear-gradient(rgba(103,232,249,.055) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(103,232,249,.055) 1px, transparent 1px);
+  background-size: 54px 54px;
+  mask-image: radial-gradient(ellipse 90% 62% at 50% 0%, black 30%, transparent 78%);
+  -webkit-mask-image: radial-gradient(ellipse 90% 62% at 50% 0%, black 30%, transparent 78%);
+}
+
+/* Physical access-card sheen sweep */
+.card-sheen { position: relative; overflow: hidden; }
+.card-sheen::after {
+  content: '';
+  position: absolute; inset: -60% -20%;
+  background: linear-gradient(105deg, transparent 42%, rgba(255,255,255,.16) 50%, transparent 58%);
+  background-size: 220% 100%;
+  animation: shimmer 5.5s linear infinite;
+  pointer-events: none;
+}
+@keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .001s !important; animation-iteration-count: 1 !important; transition-duration: .001s !important; }
+  html { scroll-behavior: auto; }
+}
+
+/* Print: only the card / voucher, on white, readable */
 @media print {
-  body { background: #fff; }
+  body { background: #fff !important; color: #111 !important; }
   .no-print { display: none !important; }
   body * { visibility: hidden; }
   .print-area, .print-area * { visibility: visible; }
@@ -19,5 +164,7 @@ body { background:#f7faf8; color:#14201a; font-family:system-ui,-apple-system,'S
     width: 90%;
     max-width: 480px;
     box-shadow: none !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
 }

@@ -14,31 +14,30 @@ import {
   emptyData,
   feeKey,
   loadData,
+  money,
   newId,
-  rs,
   saveData,
   type AcademyData,
   type AttendanceMark,
   type Session,
   type Student,
 } from './lib/store'
+import { Backdrop, Logo } from './components/ui'
 
 type Tab = 'summary' | 'students' | 'fees' | 'attendance'
-
-const inputCls = 'w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-brand-500'
 
 function seedData(): AcademyData {
   const month = currentMonth()
   const today = todayISO()
   const rows: Array<[string, string, string, number, number, AttendanceMark]> = [
-    ['Ahmed Raza', 'Class 9', '0300-1111111', 2000, 2000, 'P'],
-    ['Fatima Noor', 'Class 9', '0300-2222222', 2000, 2000, 'P'],
-    ['Bilal Khan', 'Class 9', '0300-3333333', 2000, 1000, 'A'],
-    ['Ayesha Bibi', 'Class 10', '0300-4444444', 2500, 2500, 'P'],
-    ['Usman Ali', 'Class 10', '0300-5555555', 2500, 0, 'P'],
-    ['Hira Shahid', 'Class 10', '0300-6666666', 2500, 2500, 'A'],
-    ['Ali Hamza', 'Class 8', '0300-7777777', 1500, 1500, 'P'],
-    ['Zainab Tariq', 'Class 8', '0300-8888888', 1500, 0, 'P'],
+    ['Ayesha Khan', 'Grade 9 · A', '+92 300 1111111', 2000, 2000, 'P'],
+    ['Liam Carter', 'Grade 9 · A', '+1 555 010 2233', 2000, 2000, 'P'],
+    ['Bilal Ahmed', 'Grade 9 · A', '+92 300 3333333', 2000, 1000, 'A'],
+    ['Sofia Nguyen', 'Grade 10 · B', '+61 400 555 666', 2500, 2500, 'P'],
+    ['Omar Farouk', 'Grade 10 · B', '+20 100 777 8888', 2500, 0, 'P'],
+    ['Hira Shahid', 'Grade 10 · B', '+92 300 6666666', 2500, 2500, 'A'],
+    ['Emma Wilson', 'Grade 8 · A', '+44 7700 900123', 1500, 1500, 'P'],
+    ['Zainab Tariq', 'Grade 8 · A', '+92 300 8888888', 1500, 0, 'P'],
   ]
   const data = emptyData()
   data.attendance[today] = {}
@@ -76,28 +75,28 @@ export default function Dashboard({ session }: { session: Session }) {
 
   const summary = useMemo(() => {
     let collected = 0
-    let bakaya = 0
+    let outstanding = 0
     for (const s of data.students) {
       const paid = data.fees[feeKey(s.id, month)]?.paid ?? 0
       collected += Math.min(paid, s.monthlyFee)
-      bakaya += Math.max(s.monthlyFee - paid, 0)
+      outstanding += Math.max(s.monthlyFee - paid, 0)
     }
     const todayMarks = data.attendance[today] ?? {}
     const absentToday = data.students.filter((s) => todayMarks[s.id] === 'A').length
-    return { collected, bakaya, absentToday }
+    return { collected, outstanding, absentToday }
   }, [data, month, today])
 
   function loadDemo() {
-    if (data.students.length > 0 && !window.confirm('Demo data daalne se mojooda data hat jayega. Pakka?')) return
+    if (data.students.length > 0 && !window.confirm('Loading demo data will replace your current data. Continue?')) return
     update(seedData())
-    setNotice('Demo data daal diya hai. Students, Fees aur Attendance tabs mein dekh lein.')
+    setNotice('Demo data loaded. Explore the Students, Fees and Attendance tabs.')
   }
 
   function wipe() {
-    if (!window.confirm('Sara data (students, fees, attendance) delete kar dein? Ye wapas nahi ayega.')) return
+    if (!window.confirm('Delete all data (students, fees, attendance)? This cannot be undone.')) return
     clearData(session.serial)
     setData(emptyData())
-    setNotice('Sara data delete kar diya hai.')
+    setNotice('All data deleted.')
   }
 
   function downloadBackup() {
@@ -119,125 +118,139 @@ export default function Dashboard({ session }: { session: Session }) {
         const restored = parsed.data ?? (parsed as unknown as AcademyData)
         if (!Array.isArray(restored.students)) throw new Error('bad file')
         update({ students: restored.students, fees: restored.fees ?? {}, attendance: restored.attendance ?? {} })
-        setNotice('Backup wapas daal diya hai.')
+        setNotice('Backup restored.')
       } catch {
-        setNotice('Ye backup file durust nahi lagi.')
+        setNotice('That backup file does not look valid.')
       }
     })
   }
 
   const renewalLink = waLink(
-    `Assalam-o-Alaikum, meri academy "${session.academyName}" ka Academy Hisab access card renew karna hai. Plan: ${plan.label}.`,
+    `Hello, I would like to renew the Academy Hisab access card for "${session.academyName}". Plan: ${plan.label}.`,
   )
 
   const tabs: Array<{ id: Tab; label: string }> = [
     { id: 'summary', label: 'Summary' },
     { id: 'students', label: 'Students' },
-    { id: 'fees', label: 'Fees / Bakaya' },
+    { id: 'fees', label: 'Fees & Dues' },
     { id: 'attendance', label: 'Attendance' },
   ]
 
+  const stats = [
+    { label: 'Total students', value: String(data.students.length), sub: `Plan limit: ${plan.studentLimit.toLocaleString('en-US')}`, tone: 'text-white' },
+    { label: `Fees collected (${monthLabel(month)})`, value: money(summary.collected), sub: 'In your own currency', tone: 'text-mint-300' },
+    { label: 'Outstanding this month', value: money(summary.outstanding), sub: 'Still to collect', tone: 'text-rose-300' },
+    { label: 'Absent today', value: String(summary.absentToday), sub: 'Mark attendance in the Attendance tab', tone: 'text-white' },
+  ]
+
   return (
-    <div className="mx-auto max-w-6xl px-4 py-6">
-      <header className="no-print flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-extrabold text-brand-700">{session.academyName}</h1>
-          <p className="text-sm text-slate-600">
-            Plan: <strong>{plan.label}</strong> · Card: <span className="font-mono">{session.code}</span> · Expiry:{' '}
-            <strong>{formatDate(new Date(session.expiryISO + 'T00:00:00'))}</strong>
-            {daysLeft >= 0 && (
-              <span className={daysLeft <= 7 ? 'font-bold text-red-600' : ''}>
-                {' '}({daysLeft === 0 ? 'aaj aakhri din hai' : `${daysLeft} din baaki`})
-              </span>
+    <div className="relative min-h-screen">
+      <Backdrop />
+      <div className="relative z-10 mx-auto max-w-6xl px-4 py-6">
+        <header className="no-print">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <Logo />
+            <div className="flex flex-wrap gap-2">
+              <a href={renewalLink} target="_blank" rel="noopener" className="btn-wa !px-4 !py-2 text-sm">Renew on WhatsApp</a>
+              <button onClick={logout} className="btn-ghost !px-4 !py-2 text-sm">Log Out</button>
+            </div>
+          </div>
+          <div className="glass mt-5 rounded-[1.8rem] p-6">
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div className="min-w-0">
+                <span className="eyebrow">{plan.label} plan</span>
+                <h1 className="mt-2.5 truncate text-2xl font-extrabold tracking-tight text-white md:text-3xl">{session.academyName}</h1>
+                <p className="mt-1.5 text-sm text-ice-300">
+                  Card <span className="font-mono font-bold text-aqua-300">{session.code}</span> · Valid until{' '}
+                  <strong className="text-white">{formatDate(new Date(session.expiryISO + 'T00:00:00'))}</strong>
+                  {daysLeft >= 0 && (
+                    <span className={daysLeft <= 7 ? 'font-bold text-rose-300' : ''}>
+                      {' '}({daysLeft === 0 ? 'last day today' : `${daysLeft} day${daysLeft === 1 ? '' : 's'} left`})
+                    </span>
+                  )}
+                </p>
+              </div>
+              {daysLeft >= 0 && daysLeft <= 7 && (
+                <a href={renewalLink} target="_blank" rel="noopener" className="btn-gold !px-4 !py-2.5 text-sm">
+                  Renew Before Expiry
+                </a>
+              )}
+            </div>
+          </div>
+        </header>
+
+        <nav className="seg no-print mt-5 overflow-x-auto" aria-label="Dashboard sections">
+          {tabs.map((t) => (
+            <button
+              key={t.id}
+              onClick={() => setTab(t.id)}
+              className={`seg-btn !py-2.5 ${tab === t.id ? 'seg-btn-active' : ''}`}
+              aria-pressed={tab === t.id}
+            >
+              {t.label}
+            </button>
+          ))}
+        </nav>
+
+        {notice && <p className="alert-ok no-print mt-4" role="status">{notice}</p>}
+
+        {tab === 'summary' && (
+          <section className="mt-6">
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {stats.map((s) => (
+                <div key={s.label} className="glass rounded-3xl p-5 transition duration-300 hover:-translate-y-1 hover:border-aqua-400/40">
+                  <p className="text-[11px] font-bold uppercase tracking-[.16em] text-ice-400">{s.label}</p>
+                  <p className={`mt-2 truncate text-3xl font-extrabold tracking-tight ${s.tone}`}>{s.value}</p>
+                  <p className="mt-1 text-xs text-ice-500">{s.sub}</p>
+                </div>
+              ))}
+            </div>
+
+            {data.students.length === 0 && (
+              <div className="glass mt-6 rounded-3xl p-8 text-center">
+                <p className="text-lg font-extrabold text-white">No students yet.</p>
+                <p className="mx-auto mt-1 max-w-md text-sm text-ice-300">
+                  Load demo data to see how everything works, or add your own students in the Students tab.
+                </p>
+                <button onClick={loadDemo} className="btn-primary mt-5">Load Demo Data</button>
+              </div>
             )}
-          </p>
-          {daysLeft >= 0 && daysLeft <= 7 && (
-            <a href={renewalLink} target="_blank" rel="noopener" className="mt-2 inline-block rounded-lg bg-wa px-3 py-1.5 text-sm font-bold text-brand-900">
-              WhatsApp par Card Renew Karein
-            </a>
-          )}
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <a href={renewalLink} target="_blank" rel="noopener" className="rounded-lg bg-wa px-3 py-2 text-sm font-bold text-brand-900">Renewal WhatsApp</a>
-          <button onClick={logout} className="rounded-lg bg-slate-200 px-3 py-2 text-sm font-bold text-slate-700">Logout</button>
-        </div>
-      </header>
 
-      <nav className="no-print mt-5 flex flex-wrap gap-2">
-        {tabs.map((t) => (
-          <button
-            key={t.id}
-            onClick={() => setTab(t.id)}
-            className={`rounded-lg px-4 py-2 font-bold ${tab === t.id ? 'bg-brand-600 text-white' : 'bg-white text-brand-700 border border-brand-100'}`}
-          >
-            {t.label}
-          </button>
-        ))}
-      </nav>
+            <div className="glass no-print mt-6 rounded-3xl p-6">
+              <h2 className="font-extrabold text-white">Protect your data</h2>
+              <p className="mt-1.5 max-w-3xl text-sm leading-relaxed text-ice-300">
+                Your records are currently saved in this browser on this device. Clearing browser
+                data or changing device can remove them, so download a backup regularly and keep
+                it safe. On a new device, restore that same backup here.
+              </p>
+              <div className="mt-4 flex flex-wrap gap-2">
+                <button onClick={downloadBackup} className="btn-primary !px-4 !py-2.5 text-sm">Download Backup</button>
+                <button onClick={() => fileRef.current?.click()} className="btn-ghost !px-4 !py-2.5 text-sm">Restore Backup</button>
+                <input
+                  ref={fileRef}
+                  type="file"
+                  accept="application/json"
+                  className="hidden"
+                  onChange={(e) => { const f = e.target.files?.[0]; if (f) restoreBackup(f); e.target.value = '' }}
+                />
+                <button onClick={loadDemo} className="btn-ghost !px-4 !py-2.5 text-sm">Demo Data</button>
+                <button
+                  onClick={wipe}
+                  className="rounded-xl border border-rose-400/40 bg-rose-400/10 px-4 py-2.5 text-sm font-bold text-rose-300 transition hover:bg-rose-400/20"
+                >
+                  Delete All Data
+                </button>
+              </div>
+            </div>
+          </section>
+        )}
 
-      {notice && (
-        <p className="no-print mt-4 rounded-lg bg-brand-50 px-4 py-3 text-sm font-medium text-brand-700">{notice}</p>
-      )}
-
-      {tab === 'summary' && (
-        <section className="mt-6">
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="rounded-2xl border border-brand-100 bg-white p-5 shadow-sm">
-              <p className="text-sm text-slate-500">Kul students</p>
-              <p className="mt-1 text-3xl font-extrabold">{data.students.length}</p>
-              <p className="text-xs text-slate-500">Plan limit: {plan.studentLimit}</p>
-            </div>
-            <div className="rounded-2xl border border-brand-100 bg-white p-5 shadow-sm">
-              <p className="text-sm text-slate-500">Is mahine fees mili ({monthLabel(month)})</p>
-              <p className="mt-1 text-3xl font-extrabold text-brand-600">{rs(summary.collected)}</p>
-            </div>
-            <div className="rounded-2xl border border-brand-100 bg-white p-5 shadow-sm">
-              <p className="text-sm text-slate-500">Is mahine bakaya</p>
-              <p className="mt-1 text-3xl font-extrabold text-red-600">{rs(summary.bakaya)}</p>
-            </div>
-            <div className="rounded-2xl border border-brand-100 bg-white p-5 shadow-sm">
-              <p className="text-sm text-slate-500">Aaj absent</p>
-              <p className="mt-1 text-3xl font-extrabold">{summary.absentToday}</p>
-              <p className="text-xs text-slate-500">Attendance tab mein hazri lagayein</p>
-            </div>
-          </div>
-
-          {data.students.length === 0 && (
-            <div className="mt-6 rounded-2xl border border-brand-100 bg-white p-6 text-center shadow-sm">
-              <p className="font-bold">Abhi koi student nahi hai.</p>
-              <p className="mt-1 text-sm text-slate-600">Pehle demo data se software samajh lein, ya Students tab mein apne students add karein.</p>
-              <button onClick={loadDemo} className="mt-4 rounded-xl bg-brand-600 px-5 py-2.5 font-bold text-white">Demo Data Daalein</button>
-            </div>
-          )}
-
-          <div className="no-print mt-6 rounded-2xl border border-brand-100 bg-white p-5 shadow-sm">
-            <h2 className="font-bold">Data ki hifazat</h2>
-            <p className="mt-1 text-sm text-slate-600">
-              Aap ka record filhaal isi browser mein save hai. Browser data clear honay ya device badalne se record ja sakta hai,
-              is liye waqtan fawaqtan backup download karke apne paas rakhein. Naye device par wahi backup yahan se wapas daal sakte hain.
-            </p>
-            <div className="mt-3 flex flex-wrap gap-2">
-              <button onClick={downloadBackup} className="rounded-lg bg-brand-600 px-3 py-2 text-sm font-bold text-white">Backup Download</button>
-              <button onClick={() => fileRef.current?.click()} className="rounded-lg border border-brand-600 bg-white px-3 py-2 text-sm font-bold text-brand-600">Backup Wapas Daalein</button>
-              <input
-                ref={fileRef}
-                type="file"
-                accept="application/json"
-                className="hidden"
-                onChange={(e) => { const f = e.target.files?.[0]; if (f) restoreBackup(f); e.target.value = '' }}
-              />
-              <button onClick={loadDemo} className="rounded-lg bg-slate-100 px-3 py-2 text-sm font-bold">Demo Data</button>
-              <button onClick={wipe} className="rounded-lg bg-red-50 px-3 py-2 text-sm font-bold text-red-600">Sara Data Delete</button>
-            </div>
-          </div>
-        </section>
-      )}
-
-      {tab === 'students' && (
-        <StudentsTab data={data} update={update} limit={plan.studentLimit} setNotice={setNotice} />
-      )}
-      {tab === 'fees' && <FeesTab data={data} update={update} academyName={session.academyName} />}
-      {tab === 'attendance' && <AttendanceTab data={data} update={update} setNotice={setNotice} />}
+        {tab === 'students' && (
+          <StudentsTab data={data} update={update} limit={plan.studentLimit} setNotice={setNotice} />
+        )}
+        {tab === 'fees' && <FeesTab data={data} update={update} academyName={session.academyName} />}
+        {tab === 'attendance' && <AttendanceTab data={data} update={update} setNotice={setNotice} />}
+      </div>
     </div>
   )
 }
@@ -269,12 +282,12 @@ function StudentsTab({
     e.preventDefault()
     setError('')
     const fee = Number(form.monthlyFee)
-    if (!form.name.trim() || !form.className.trim() || !(fee >= 0)) {
-      setError('Naam, class/batch aur monthly fees zaroor likhein.')
+    if (!form.name.trim() || !form.className.trim() || !(fee >= 0) || form.monthlyFee === '') {
+      setError('Please enter the student name, class/batch and monthly fee.')
       return
     }
     if (!editingId && atLimit) {
-      setError(`Aap ke plan mein ${limit} students ki hadd hai. Zyada students ke liye bara plan lein — WhatsApp par rabta karein.`)
+      setError(`Your plan covers up to ${limit.toLocaleString('en-US')} students. Message us on WhatsApp to move to a larger plan.`)
       return
     }
     const student: Student = {
@@ -290,7 +303,7 @@ function StudentsTab({
     update({ ...data, students })
     setForm({ name: '', className: '', guardianPhone: '', monthlyFee: '' })
     setEditingId(null)
-    setNotice(editingId ? 'Student update ho gaya.' : 'Student add ho gaya.')
+    setNotice(editingId ? 'Student updated.' : 'Student added.')
   }
 
   function edit(s: Student) {
@@ -299,7 +312,7 @@ function StudentsTab({
   }
 
   function remove(s: Student) {
-    if (!window.confirm(`${s.name} ko delete kar dein? Us ki fees/attendance record bhi hat jayega.`)) return
+    if (!window.confirm(`Delete ${s.name}? Their fee and attendance records will also be removed.`)) return
     const fees = { ...data.fees }
     for (const key of Object.keys(fees)) if (key.startsWith(`${s.id}:`)) delete fees[key]
     const attendance: AcademyData['attendance'] = {}
@@ -309,53 +322,77 @@ function StudentsTab({
       attendance[date] = copy
     }
     update({ students: data.students.filter((x) => x.id !== s.id), fees, attendance })
-    setNotice('Student delete ho gaya.')
+    setNotice('Student deleted.')
   }
 
   return (
     <section className="mt-6">
-      <form onSubmit={submit} className="grid gap-3 rounded-2xl border border-brand-100 bg-white p-5 shadow-sm md:grid-cols-2">
-        <h2 className="font-bold md:col-span-2">{editingId ? 'Student Edit Karein' : 'Naya Student Add Karein'}</h2>
-        <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Student ka naam *" className={inputCls} />
-        <input value={form.className} onChange={(e) => setForm({ ...form, className: e.target.value })} placeholder="Class / Batch (maslan Class 9) *" className={inputCls} />
-        <input value={form.guardianPhone} onChange={(e) => setForm({ ...form, guardianPhone: e.target.value })} placeholder="Guardian ka number" className={inputCls} />
-        <input value={form.monthlyFee} onChange={(e) => setForm({ ...form, monthlyFee: e.target.value })} placeholder="Monthly fees (Rs.) *" type="number" min={0} className={inputCls} />
-        {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm font-medium text-red-700 md:col-span-2">{error}</p>}
+      <form onSubmit={submit} className="glass grid gap-4 rounded-3xl p-6 md:grid-cols-2">
+        <h2 className="font-extrabold text-white md:col-span-2">{editingId ? 'Edit Student' : 'Add a Student'}</h2>
+        <label className="block">
+          <span className="label-dark">Student name *</span>
+          <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="e.g. Ayesha Khan" className="input-dark" />
+        </label>
+        <label className="block">
+          <span className="label-dark">Class / batch *</span>
+          <input value={form.className} onChange={(e) => setForm({ ...form, className: e.target.value })} placeholder="e.g. Grade 9 · A" className="input-dark" />
+        </label>
+        <label className="block">
+          <span className="label-dark">Guardian phone (with country code)</span>
+          <input value={form.guardianPhone} onChange={(e) => setForm({ ...form, guardianPhone: e.target.value })} placeholder="+92 3XX XXXXXXX / +1 …" className="input-dark" />
+        </label>
+        <label className="block">
+          <span className="label-dark">Monthly fee (your currency) *</span>
+          <input value={form.monthlyFee} onChange={(e) => setForm({ ...form, monthlyFee: e.target.value })} placeholder="e.g. 2000" type="number" min={0} className="input-dark" />
+        </label>
+        {error && <p className="alert-error md:col-span-2" role="alert">{error}</p>}
         {atLimit && !editingId && (
-          <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm font-medium text-amber-800 md:col-span-2">
-            Plan ki hadd ({limit} students) poori ho gayi hai. Zyada students ke liye bara plan lein.
+          <p className="alert-warn md:col-span-2">
+            You have reached your plan limit of {limit.toLocaleString('en-US')} students. Message us on WhatsApp to upgrade.
           </p>
         )}
-        <div className="flex gap-2 md:col-span-2">
-          <button type="submit" className="rounded-xl bg-brand-600 px-5 py-2.5 font-bold text-white">
-            {editingId ? 'Save Karein' : 'Student Add Karein'}
-          </button>
+        <div className="flex flex-wrap gap-2 md:col-span-2">
+          <button type="submit" className="btn-primary !py-2.5">{editingId ? 'Save Changes' : 'Add Student'}</button>
           {editingId && (
-            <button type="button" onClick={() => { setEditingId(null); setForm({ name: '', className: '', guardianPhone: '', monthlyFee: '' }) }} className="rounded-xl bg-slate-100 px-4 py-2.5 font-bold">
+            <button
+              type="button"
+              onClick={() => { setEditingId(null); setForm({ name: '', className: '', guardianPhone: '', monthlyFee: '' }) }}
+              className="btn-ghost !py-2.5"
+            >
               Cancel
             </button>
           )}
         </div>
       </form>
 
-      <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-bold">Students ({data.students.length} / {limit})</h2>
-        <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Naam ya class search karein" className="w-full max-w-xs rounded-lg border border-slate-300 bg-white px-3 py-2 outline-none focus:border-brand-500" />
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+        <h2 className="font-extrabold text-white">Students ({data.students.length} / {limit.toLocaleString('en-US')})</h2>
+        <input
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Search name or class…"
+          className="input-dark w-full max-w-xs"
+        />
       </div>
 
       <div className="mt-3 space-y-2">
-        {filtered.length === 0 && <p className="rounded-xl bg-white p-4 text-slate-600">Koi student nahi mila.</p>}
+        {filtered.length === 0 && <p className="glass-soft rounded-2xl p-5 text-ice-300">No students found.</p>}
         {filtered.map((s) => (
-          <article key={s.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-brand-100 bg-white p-4 shadow-sm">
-            <div>
-              <p className="font-bold">{s.name} <span className="font-normal text-slate-500">· {s.className}</span></p>
-              <p className="text-sm text-slate-600">
-                Fees: {rs(s.monthlyFee)}/month{s.guardianPhone ? ` · Guardian: ${s.guardianPhone}` : ''}
+          <article key={s.id} className="glass flex flex-wrap items-center justify-between gap-3 rounded-2xl p-4 transition hover:border-aqua-400/35">
+            <div className="min-w-0">
+              <p className="font-bold text-white">{s.name} <span className="font-normal text-ice-400">· {s.className}</span></p>
+              <p className="text-sm text-ice-300">
+                Fee {money(s.monthlyFee)}/month{s.guardianPhone ? ` · Guardian: ${s.guardianPhone}` : ''}
               </p>
             </div>
             <div className="flex gap-2">
-              <button onClick={() => edit(s)} className="rounded-lg bg-brand-50 px-3 py-1.5 text-sm font-bold text-brand-700">Edit</button>
-              <button onClick={() => remove(s)} className="rounded-lg bg-red-50 px-3 py-1.5 text-sm font-bold text-red-600">Delete</button>
+              <button onClick={() => edit(s)} className="btn-ghost !px-3.5 !py-1.5 text-sm">Edit</button>
+              <button
+                onClick={() => remove(s)}
+                className="rounded-xl border border-rose-400/40 bg-rose-400/10 px-3.5 py-1.5 text-sm font-bold text-rose-300 transition hover:bg-rose-400/20"
+              >
+                Delete
+              </button>
             </div>
           </article>
         ))}
@@ -399,41 +436,59 @@ function FeesTab({
     })
   }
 
-  const bakayaList = data.students
+  const duesList = data.students
     .map((s) => ({ student: s, due: Math.max(s.monthlyFee - paidOf(s), 0) }))
     .filter((x) => x.due > 0)
-  const totalBakaya = bakayaList.reduce((sum, x) => sum + x.due, 0)
+  const totalOutstanding = duesList.reduce((sum, x) => sum + x.due, 0)
   const totalCollected = data.students.reduce((sum, s) => sum + Math.min(paidOf(s), s.monthlyFee), 0)
 
   return (
     <section className="mt-6">
       <div className="no-print flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-bold">Fees — {monthLabel(month)}</h2>
-        <label className="flex items-center gap-2 text-sm font-bold">
-          Mahina:
-          <input type="month" value={month} onChange={(e) => { setMonth(e.target.value || currentMonth()); setDrafts({}) }} className="rounded-lg border border-slate-300 bg-white px-3 py-2 outline-none focus:border-brand-500" />
+        <h2 className="font-extrabold text-white">Fees — {monthLabel(month)}</h2>
+        <label className="flex items-center gap-2 text-sm font-bold text-ice-300">
+          Month
+          <input
+            type="month"
+            value={month}
+            onChange={(e) => { setMonth(e.target.value || currentMonth()); setDrafts({}) }}
+            className="input-dark !w-auto"
+          />
         </label>
       </div>
-      <p className="no-print mt-2 text-sm text-slate-600">
-        Mili hui fees: <strong className="text-brand-600">{rs(totalCollected)}</strong> · Bakaya:{' '}
-        <strong className="text-red-600">{rs(totalBakaya)}</strong>
-      </p>
+      <div className="no-print mt-4 grid gap-3 sm:grid-cols-2">
+        <div className="glass rounded-2xl p-4">
+          <p className="text-[11px] font-bold uppercase tracking-[.16em] text-ice-400">Collected</p>
+          <p className="mt-1 text-2xl font-extrabold text-mint-300">{money(totalCollected)}</p>
+        </div>
+        <div className="glass rounded-2xl p-4">
+          <p className="text-[11px] font-bold uppercase tracking-[.16em] text-ice-400">Outstanding</p>
+          <p className="mt-1 text-2xl font-extrabold text-rose-300">{money(totalOutstanding)}</p>
+        </div>
+      </div>
 
       <div className="no-print mt-4 space-y-2">
-        {data.students.length === 0 && <p className="rounded-xl bg-white p-4 text-slate-600">Pehle Students tab mein students add karein.</p>}
+        {data.students.length === 0 && (
+          <p className="glass-soft rounded-2xl p-5 text-ice-300">Add students first, in the Students tab.</p>
+        )}
         {data.students.map((s) => {
           const paid = paidOf(s)
           const due = Math.max(s.monthlyFee - paid, 0)
-          const status = due === 0 ? 'Paid ✓' : paid > 0 ? 'Partial' : 'Bakaya'
-          const statusCls = due === 0 ? 'bg-brand-50 text-brand-700' : paid > 0 ? 'bg-amber-50 text-amber-800' : 'bg-red-50 text-red-600'
+          const status = due === 0 ? 'Paid ✓' : paid > 0 ? 'Partial' : 'Due'
+          const statusCls =
+            due === 0
+              ? 'text-mint-300 border-mint-400/40 bg-mint-400/10'
+              : paid > 0
+                ? 'text-gold-300 border-gold-400/40 bg-gold-400/10'
+                : 'text-rose-300 border-rose-400/40 bg-rose-400/10'
           return (
-            <article key={s.id} className="rounded-xl border border-brand-100 bg-white p-4 shadow-sm">
+            <article key={s.id} className="glass rounded-2xl p-4 transition hover:border-aqua-400/35">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <p className="font-bold">{s.name} <span className="font-normal text-slate-500">· {s.className}</span></p>
-                  <p className="text-sm text-slate-600">Fees {rs(s.monthlyFee)} · Diye {rs(paid)} · Baaki {rs(due)}</p>
+                <div className="min-w-0">
+                  <p className="font-bold text-white">{s.name} <span className="font-normal text-ice-400">· {s.className}</span></p>
+                  <p className="text-sm text-ice-300">Fee {money(s.monthlyFee)} · Paid {money(paid)} · Balance {money(due)}</p>
                 </div>
-                <span className={`rounded-full px-3 py-1 text-sm font-bold ${statusCls}`}>{status}</span>
+                <span className={`chip ${statusCls}`}>{status}</span>
               </div>
               <div className="mt-3 flex flex-wrap items-center gap-2">
                 <input
@@ -441,38 +496,42 @@ function FeesTab({
                   min={0}
                   value={drafts[s.id] ?? String(paid)}
                   onChange={(e) => setDrafts({ ...drafts, [s.id]: e.target.value })}
-                  className="w-32 rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-brand-500"
-                  aria-label={`${s.name} ki di hui fees`}
+                  className="input-dark !w-32"
+                  aria-label={`Amount paid by ${s.name}`}
                 />
-                <button onClick={() => savePaid(s)} className="rounded-lg bg-brand-600 px-3 py-2 text-sm font-bold text-white">Save</button>
-                <button onClick={() => markFull(s)} className="rounded-lg bg-brand-50 px-3 py-2 text-sm font-bold text-brand-700">Poori Fees Mil Gayi</button>
-                <button onClick={() => setVoucher(s)} className="rounded-lg border border-brand-600 bg-white px-3 py-2 text-sm font-bold text-brand-600">Voucher</button>
+                <button onClick={() => savePaid(s)} className="btn-primary !px-4 !py-2 text-sm">Save</button>
+                <button onClick={() => markFull(s)} className="btn-ghost !px-4 !py-2 text-sm">Mark Fully Paid</button>
+                <button onClick={() => setVoucher(s)} className="btn-ghost !px-4 !py-2 text-sm">Voucher</button>
               </div>
             </article>
           )
         })}
       </div>
 
-      <div className="no-print mt-6 rounded-2xl border border-brand-100 bg-white p-5 shadow-sm">
-        <h3 className="font-bold">Bakaya list — {monthLabel(month)} ({bakayaList.length} students, kul {rs(totalBakaya)})</h3>
-        {bakayaList.length === 0 ? (
-          <p className="mt-2 text-sm text-slate-600">Is mahine koi bakaya nahi. Shabash!</p>
+      <div className="glass no-print mt-6 rounded-3xl p-6">
+        <h3 className="font-extrabold text-white">
+          Outstanding dues — {monthLabel(month)} ({duesList.length} student{duesList.length === 1 ? '' : 's'}, total {money(totalOutstanding)})
+        </h3>
+        {duesList.length === 0 ? (
+          <p className="mt-2 text-sm text-ice-300">Nothing outstanding this month. Well done!</p>
         ) : (
-          <ul className="mt-3 space-y-2">
-            {bakayaList.map(({ student: s, due }) => (
-              <li key={s.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2 last:border-0">
-                <span>{s.name} <span className="text-slate-500">· {s.className}{s.guardianPhone ? ` · ${s.guardianPhone}` : ''}</span></span>
+          <ul className="mt-3 divide-y divide-ice-300/10">
+            {duesList.map(({ student: s, due }) => (
+              <li key={s.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
+                <span className="text-ice-100">
+                  {s.name} <span className="text-ice-400">· {s.className}{s.guardianPhone ? ` · ${s.guardianPhone}` : ''}</span>
+                </span>
                 <span className="flex items-center gap-2">
-                  <strong className="text-red-600">{rs(due)}</strong>
+                  <strong className="text-rose-300">{money(due)}</strong>
                   {s.guardianPhone && (
                     <a
                       href={waLink(
-                        `Assalam-o-Alaikum, ${academyName} ki taraf se yaad dehani: ${s.name} (${s.className}) ki ${monthLabel(month)} ki fees mein se ${rs(due)} baaki hain. Meharbani karke jald ada kar dein. Shukriya.`,
+                        `Hello, a gentle reminder from ${academyName}: ${money(due)} is still outstanding for ${s.name} (${s.className}) for ${monthLabel(month)}. Please arrange payment at your earliest convenience. Thank you.`,
                         s.guardianPhone,
                       )}
                       target="_blank"
                       rel="noopener"
-                      className="rounded-lg bg-wa px-2.5 py-1 text-xs font-bold text-brand-900"
+                      className="btn-wa !px-3 !py-1 text-xs"
                     >
                       WhatsApp Reminder
                     </a>
@@ -486,23 +545,26 @@ function FeesTab({
 
       {voucher && (
         <section className="mt-8">
-          <div className="print-area mx-auto max-w-md rounded-2xl border-2 border-brand-600 bg-white p-6 shadow-sm">
-            <p className="text-center text-sm font-bold uppercase tracking-widest text-brand-600">Fee Voucher</p>
-            <p className="mt-2 text-center text-xl font-extrabold">{academyName}</p>
-            <dl className="mt-4 space-y-2 text-slate-700">
+          <div className="print-area mx-auto max-w-md rounded-3xl border-2 border-teal-700 bg-white p-6 text-slate-800 shadow-glass">
+            <p className="text-center text-xs font-bold uppercase tracking-[.3em] text-teal-700">Fee Voucher</p>
+            <p className="mt-2 text-center text-xl font-extrabold text-slate-900">{academyName}</p>
+            <dl className="mt-4 space-y-2">
               <div className="flex justify-between"><dt>Student</dt><dd className="font-bold">{voucher.name}</dd></div>
               <div className="flex justify-between"><dt>Class / Batch</dt><dd className="font-bold">{voucher.className}</dd></div>
-              <div className="flex justify-between"><dt>Mahina</dt><dd className="font-bold">{monthLabel(month)}</dd></div>
-              <div className="flex justify-between"><dt>Monthly fees</dt><dd className="font-bold">{rs(voucher.monthlyFee)}</dd></div>
-              <div className="flex justify-between"><dt>Diye gaye</dt><dd className="font-bold">{rs(paidOf(voucher))}</dd></div>
-              <div className="flex justify-between border-t border-slate-200 pt-2"><dt>Baaki (bakaya)</dt><dd className="font-bold text-red-600">{rs(Math.max(voucher.monthlyFee - paidOf(voucher), 0))}</dd></div>
-              <div className="flex justify-between"><dt>Tareekh</dt><dd className="font-bold">{formatDate(new Date())}</dd></div>
+              <div className="flex justify-between"><dt>Month</dt><dd className="font-bold">{monthLabel(month)}</dd></div>
+              <div className="flex justify-between"><dt>Monthly fee</dt><dd className="font-bold">{money(voucher.monthlyFee)}</dd></div>
+              <div className="flex justify-between"><dt>Paid</dt><dd className="font-bold">{money(paidOf(voucher))}</dd></div>
+              <div className="flex justify-between border-t border-slate-200 pt-2">
+                <dt>Balance due</dt>
+                <dd className="font-bold text-rose-600">{money(Math.max(voucher.monthlyFee - paidOf(voucher), 0))}</dd>
+              </div>
+              <div className="flex justify-between"><dt>Date</dt><dd className="font-bold">{formatDate(new Date())}</dd></div>
             </dl>
-            <p className="mt-4 text-center text-xs text-slate-500">Academy Hisab se banaya gaya voucher</p>
+            <p className="mt-4 text-center text-xs text-slate-500">Generated with Academy Hisab</p>
           </div>
           <div className="no-print mt-4 flex justify-center gap-2">
-            <button onClick={() => window.print()} className="rounded-lg bg-brand-600 px-4 py-2 font-bold text-white">Voucher Print Karein</button>
-            <button onClick={() => setVoucher(null)} className="rounded-lg bg-slate-100 px-4 py-2 font-bold">Band Karein</button>
+            <button onClick={() => window.print()} className="btn-primary !px-4 !py-2.5 text-sm">Print Voucher</button>
+            <button onClick={() => setVoucher(null)} className="btn-ghost !px-4 !py-2.5 text-sm">Close</button>
           </div>
         </section>
       )}
@@ -544,7 +606,7 @@ function AttendanceTab({
     update({ ...data, attendance: { ...data.attendance, [date]: marks } })
     setDraft(null)
     const absent = visible.filter((s) => marks[s.id] === 'A').length
-    setNotice(`Attendance save ho gayi (${formatDate(new Date(date + 'T00:00:00'))}). Absent: ${absent}.`)
+    setNotice(`Attendance saved for ${formatDate(new Date(date + 'T00:00:00'))}. Absent: ${absent}.`)
   }
 
   const absentList = visible.filter((s) => marks[s.id] === 'A')
@@ -552,48 +614,56 @@ function AttendanceTab({
   return (
     <section className="mt-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-bold">Attendance</h2>
+        <h2 className="font-extrabold text-white">Attendance</h2>
         <div className="flex flex-wrap gap-2">
           <input
             type="date"
             value={date}
             onChange={(e) => { setDate(e.target.value || todayISO()); setDraft(null) }}
-            className="rounded-lg border border-slate-300 bg-white px-3 py-2 outline-none focus:border-brand-500"
+            className="input-dark !w-auto"
+            aria-label="Attendance date"
           />
           <select
             value={classFilter}
             onChange={(e) => setClassFilter(e.target.value)}
-            className="rounded-lg border border-slate-300 bg-white px-3 py-2 outline-none focus:border-brand-500"
+            className="input-dark !w-auto"
+            aria-label="Filter by class"
           >
-            <option value="all">Sab classes</option>
+            <option value="all">All classes</option>
             {classes.map((c) => <option key={c} value={c}>{c}</option>)}
           </select>
         </div>
       </div>
 
-      <div className="mt-4 flex flex-wrap gap-2">
-        <button onClick={markAllPresent} className="rounded-lg bg-brand-50 px-3 py-2 text-sm font-bold text-brand-700">Sab ko Present Karein</button>
-        <button onClick={save} className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-bold text-white">Attendance Save Karein</button>
-        <span className="self-center text-sm text-slate-600">Absent: <strong>{absentList.length}</strong> / {visible.length}</span>
+      <div className="mt-4 flex flex-wrap items-center gap-2">
+        <button onClick={markAllPresent} className="btn-ghost !px-4 !py-2.5 text-sm">Mark All Present</button>
+        <button onClick={save} className="btn-primary !px-4 !py-2.5 text-sm">Save Attendance</button>
+        <span className="text-sm text-ice-300">
+          Absent: <strong className="text-white">{absentList.length}</strong> / {visible.length}
+        </span>
       </div>
 
       <div className="mt-4 space-y-2">
-        {visible.length === 0 && <p className="rounded-xl bg-white p-4 text-slate-600">Is class mein koi student nahi. Pehle Students tab mein add karein.</p>}
+        {visible.length === 0 && (
+          <p className="glass-soft rounded-2xl p-5 text-ice-300">No students in this class yet. Add them in the Students tab.</p>
+        )}
         {visible.map((s) => {
           const mark = marks[s.id]
           return (
-            <article key={s.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-brand-100 bg-white p-4 shadow-sm">
-              <p className="font-bold">{s.name} <span className="font-normal text-slate-500">· {s.className}</span></p>
-              <div className="flex gap-2">
+            <article key={s.id} className="glass flex flex-wrap items-center justify-between gap-3 rounded-2xl p-4 transition hover:border-aqua-400/35">
+              <p className="font-bold text-white">{s.name} <span className="font-normal text-ice-400">· {s.className}</span></p>
+              <div className="seg !rounded-xl" role="group" aria-label={`Attendance for ${s.name}`}>
                 <button
                   onClick={() => setMark(s.id, 'P')}
-                  className={`rounded-lg px-4 py-2 font-bold ${mark === 'P' ? 'bg-brand-600 text-white' : 'bg-slate-100 text-slate-600'}`}
+                  aria-pressed={mark === 'P'}
+                  className={`seg-btn !px-4 ${mark === 'P' ? 'seg-btn-active' : ''}`}
                 >
                   Present
                 </button>
                 <button
                   onClick={() => setMark(s.id, 'A')}
-                  className={`rounded-lg px-4 py-2 font-bold ${mark === 'A' ? 'bg-red-600 text-white' : 'bg-slate-100 text-slate-600'}`}
+                  aria-pressed={mark === 'A'}
+                  className={`seg-btn !px-4 ${mark === 'A' ? '!bg-none bg-rose-500 font-bold !text-white shadow-none' : ''}`}
                 >
                   Absent
                 </button>
@@ -604,7 +674,7 @@ function AttendanceTab({
       </div>
 
       {absentList.length > 0 && (
-        <p className="mt-4 rounded-xl bg-red-50 p-4 text-sm text-red-700">
+        <p className="mt-4 rounded-2xl border border-rose-400/40 bg-rose-400/10 p-4 text-sm text-rose-200">
           <strong>Absent students:</strong> {absentList.map((s) => s.name).join(', ')}
         </p>
       )}

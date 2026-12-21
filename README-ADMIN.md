@@ -5,11 +5,11 @@ Ye file website par nazar nahi aati. Is mein access card issue karne ka poora ta
 ## Access card system kaise kaam karta hai
 
 1. Customer WhatsApp (0303-0925057) par message karta hai — free trial ya paid plan.
-2. Paid plan ho to pehle JazzCash/Easypaisa se payment lo.
+2. Paid plan ho to pehle payment lo — Pakistan mein JazzCash/Easypaisa/bank, bahir ke customer se WhatsApp par currency/method tay karke (website par koi payment gateway nahi hai, card manually issue hota hai).
 3. Website par **#/admin** kholo (maslan `https://academy-hisab.pages.dev/#/admin`),
    admin password daalo, academy ka naam, customer ka WhatsApp number, plan aur
-   kitne mahine ki payment mili hai — ye likh kar **"Access Card Banayein"** dabao.
-4. Card ban jayega (code maslan `AH-XXXXXX-XXXXXX`). **"WhatsApp par Bhejein"**
+   kitne mahine ki payment mili hai — ye likh kar **"Issue Access Card"** dabao.
+4. Card ban jayega (code maslan `AH-XXXXXX-XXXXXX`). **"Send on WhatsApp"**
    dabane se customer ko tayyar message chala jayega jis mein code, plan aur
    expiry likhi hogi. Chaho to card print karke bhi de sakte ho.
 5. Customer website par **"Access Card Login"** mein academy ka naam aur code
@@ -19,16 +19,16 @@ Ye file website par nazar nahi aati. Is mein access card issue karne ka poora ta
 
 ### Plans
 
-| Plan    | Price         | Students | Card muddat        |
-|---------|---------------|----------|--------------------|
-| Trial   | Free          | 150      | 14 din             |
-| Starter | Rs.1,499/mahina | 150    | Jitne mahine paid  |
-| Growth  | Rs.2,499/mahina | 400    | Jitne mahine paid  |
-| School  | Rs.3,999/mahina | 1,000  | Jitne mahine paid  |
+| Plan    | Price (global / Pakistan) | Students | Card muddat        |
+|---------|---------------------------|----------|--------------------|
+| Trial   | Free                      | 150      | 14 din             |
+| Starter | $9 / Rs.1,499 per month   | 150      | Jitne mahine paid  |
+| Growth  | $15 / Rs.2,499 per month  | 400      | Jitne mahine paid  |
+| School  | $24 / Rs.3,999 per month  | 1,000    | Jitne mahine paid  |
 
 Code ke andar plan, expiry date aur academy ka serial number checksum ke saath
 bandha hota hai, is liye andaza laga kar code banana mumkin nahi. Ghalat ya
-expire code par customer ko saaf Roman Urdu error milta hai.
+expire code par customer ko saaf English error milta hai (site ab global/English hai).
 
 ## Admin password
 
@@ -54,10 +54,10 @@ apne paas bhi rakho.
   - Ek hi device/browser par data chalega. Doosre device par login karne se
     dashboard khali milega.
   - Browser data clear karne se record ja sakta hai.
-  - Isi liye dashboard mein **Backup Download / Backup Wapas Daalein** diya
+  - Isi liye dashboard mein **Download Backup / Restore Backup** diya
     hai — customer ko bolo har haftay backup le kar apne paas rakhe, aur
     device badle to backup wapas daal le.
-- Renewal ke liye admin list mein us academy ke card par **"Renew Karein"**
+- Renewal ke liye admin list mein us academy ke card par **"Renew"**
   dabao — naya card purane serial ke saath banta hai, is liye usi device par
   customer ka purana data waisa ka waisa rehta hai. Trial se paid plan par
   janay ke liye bhi yehi Renew wala tareeqa istemal karo taake trial ka data
