@@ -6,7 +6,7 @@ Ye file website par nazar nahi aati. Is mein access card issue karne ka poora ta
 
 1. Customer WhatsApp (0303-0925057) par message karta hai — free trial ya paid plan.
 2. Paid plan ho to pehle payment lo — Pakistan mein JazzCash/Easypaisa/bank, bahir ke customer se WhatsApp par currency/method tay karke (website par koi payment gateway nahi hai, card manually issue hota hai).
-3. Website par **#/admin** kholo (maslan `https://academy-hisab.pages.dev/#/admin`),
+3. Website par **#/admin** kholo (maslan `https://academyhisab.zenvex.workers.dev/#/admin`),
    admin password daalo, academy ka naam, customer ka WhatsApp number, plan aur
    kitne mahine ki payment mili hai — ye likh kar **"Issue Access Card"** dabao.
 4. Card ban jayega (code maslan `AC-XXXXXX-XXXXXX` (purane AH- codes bhi chalte hain)). **"Send on WhatsApp"**
@@ -145,7 +145,7 @@ schema, robots.txt, sitemap.xml). Register karne ke liye live URL chahiye:
 1. Site deploy ho jaye aur asal live link mil jaye (maslan
    `https://academy-hisab.<tumhara-subdomain>.workers.dev`).
 2. `index.html` mein canonical/og:url, aur `public/robots.txt` +
-   `public/sitemap.xml` mein jo `academy-hisab.pages.dev` likha hai, use
+   `public/sitemap.xml` mein jo `academyhisab.zenvex.workers.dev` likha hai, use
    asal live domain se badal kar dobara deploy karo.
 3. [search.google.com/search-console](https://search.google.com/search-console)
    par apne Google account se login karo > **Add property** >

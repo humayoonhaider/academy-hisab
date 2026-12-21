@@ -6,4 +6,4 @@ Disallow: /#/admin
 Disallow: /#/dashboard
 
 # TODO: live domain milne par ye URL badal dein (README-ADMIN.md)
-Sitemap: https://academy-hisab.pages.dev/sitemap.xml
+Sitemap: https://academyhisab.zenvex.workers.dev/sitemap.xml
